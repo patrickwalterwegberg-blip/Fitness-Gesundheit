@@ -9,6 +9,13 @@ export function scheduleError(error){
  return error?.localMessage||'Die Serverabfrage oder Speicherung konnte nicht bestätigt werden. Bitte erneut versuchen.';
 }
 export async function scheduleRpc(client,name,args={},signal){const query=client.rpc(name,args);const result=await(signal?query.abortSignal(signal):query);if(result.error)throw result.error;return result.data;}
+// Resolve the actual source under current RLS before confirming its notification.
+export async function calendarEventDetail(client,id,signal){
+ const result=await client.from('calendar_events').select('*').eq('id',id).maybeSingle().abortSignal(signal);
+ if(result.error)throw result.error;
+ if(!result.data||result.data.id!==id)throw {localMessage:'Dieser Termin ist nicht mehr verfügbar. Aktualisiere deine Benachrichtigungen.'};
+ return result.data;
+}
 export function berlinLocal(value){if(!value)return '';const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value)).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;}
 export function berlinInstant(value){
  const base=Date.parse(value+'Z');if(!Number.isFinite(base))throw {localMessage:'Bitte gib Datum und Uhrzeit vollständig ein.'};

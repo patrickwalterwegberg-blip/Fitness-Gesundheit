@@ -9,7 +9,7 @@ import TeamKnowledge from './TeamKnowledge';
 import TeamDashboard, { TeamCalendar } from './TeamPilot';
 import TeamSchedule,{ScheduleSetup} from './TeamSchedule';
 import ScheduleDialog from './ScheduleDialog';
-import {repeatLabel,repeats,scheduleError} from './schedule-model';
+import {repeatLabel,repeats,scheduleError,calendarEventDetail} from './schedule-model';
 import TeamAssistant from './TeamAssistant';
 import TeamAcademy from './TeamAcademy';
 import TeamChat,{CommunicationSetup} from './TeamChat';
@@ -362,6 +362,12 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
       const targetArea=({task:'tasks',event:'calendar',onboarding:'learning',learning:'learning',chat:'chat',feedback:'feedback'})[n.kind];
       if(!targetArea||!allowedAreas.includes(targetArea))throw {code:'42501'};
       if(n.kind==='task')return prepareTaskDetail(n.target_id,signal);
+      if(n.kind==='event'){
+        const context=taskContext,current=()=>!signal.aborted&&taskContextRef.current===context&&activeUserId.current===profile.id;
+        const item=await calendarEventDetail(client,n.target_id,signal);
+        if(!current())throw {code:'42501'};
+        return()=>{if(current()){setNotificationTarget({...n,item});setArea('calendar');}};
+      }
       if(n.kind==='feedback'){
         const context=taskContext,current=()=>!signal.aborted&&taskContextRef.current===context&&activeUserId.current===profile.id;
         const ticket=await feedbackDetail(client,n.target_id,signal);

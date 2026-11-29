@@ -31,3 +31,7 @@ Die Arbeitsumgebung verfügt über keinen privaten Supabase-Verwaltungszugriff. 
 ## Rückweg
 
 [Rollback 019](../../backend/supabase/rollback/019_feedback_notification_detail.sql) entfernt ausschließlich den neuen Endpoint. Er muss mit einem passenden Frontend-Rückweg abgestimmt werden; danach zeigt ein neuer Feedbacklink sonst den Hinweis auf die fehlende Erweiterung. Bestehende Liste und Feedbackdaten bleiben erhalten. Kein automatischer Rollback und keine Bereinigung.
+
+## Nachtrag 29.11.2026
+
+Commit `a757452c119d05a6274995d03e025e0c60f117cf` wurde mit [Workflow 45818419346](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/45818419346) erfolgreich bereitgestellt. Im exakten Commitlauf bestanden 422 Browserfälle und der Produktionstest. Die spätere Aufforderung „Weiter machen“ bestätigt keine Ausführung der SQL-Datei: Erweiterung 019 und der gehostete Feedback-Direktlink bleiben bis zu einer entsprechenden Rückmeldung oder berechtigten Prüfung offen.
