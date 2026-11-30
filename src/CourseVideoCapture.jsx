@@ -5,13 +5,21 @@ import {maxRecordingSeconds,maxVideoBytes,recorderMime,recordingTime,removeCours
 export default function CourseVideoCapture({client,profile,sites,resumeVideo,onComplete,onBusy,onTicket,onDraftChange}){
  const [mode,setMode]=useState('idle'),[file,setFile]=useState(null),[url,setUrl]=useState(''),[title,setTitle]=useState(resumeVideo?.title||''),[site,setSite]=useState(resumeVideo?.studio_id|| (profile.role==='admin'?'':sites[0]?.id||'')),[facing,setFacing]=useState('environment'),[audio,setAudio]=useState(true),[seconds,setSeconds]=useState(0),[progress,setProgress]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pending,setPending]=useState(resumeVideo||null);
  const [reviewRemoval,setReviewRemoval]=useState(false);
+ const recordingDraft=useRef(null);
  const camera=useRef(null),stream=useRef(null),recorder=useRef(null),timer=useRef(null),chunks=useRef([]),live=useRef(true),generation=useRef(0),discardRecording=useRef(false),started=useRef(0),uploader=useRef(null),operation=useRef(false),ticket=useRef(resumeVideo||null),nonce=useRef(resumeVideo?.id||crypto.randomUUID());
  const capturing=mode==='recording',uploading=mode==='uploading',busy=capturing||uploading||mode==='opening'||mode==='deleting';
  useEffect(()=>{onBusy?.(busy);},[busy,onBusy]);
  useEffect(()=>{onDraftChange?.(!!file);return()=>onDraftChange?.(false);},[file,onDraftChange]);
  useEffect(()=>{onTicket?.(pending?.id||null);return()=>onTicket?.(null);},[pending?.id,onTicket]);
  function release(){stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(camera.current)camera.current.srcObject=null;}
- useEffect(()=>{live.current=true;return()=>{live.current=false;generation.current++;discardRecording.current=true;clearInterval(timer.current);uploader.current?.abort();if(recorder.current?.state==='recording')recorder.current.stop();release();};},[]);
+ function cancelRecording(){discardRecording.current=true;clearInterval(timer.current);const current=recorder.current;recorder.current=null;if(current?.state==='recording')current.stop();release();chunks.current=[];}
+ function restoreRecordingDraft(){
+  const previous=recordingDraft.current;recordingDraft.current=null;
+  if(!live.current)return;
+  if(previous){setFile(previous.file);setTitle(previous.title);setSite(previous.site);setMode('preview');setNotice('Deine vorherige Videoauswahl wurde beibehalten.');}
+  else setMode('idle');
+ }
+ useEffect(()=>{live.current=true;return()=>{live.current=false;generation.current++;recordingDraft.current=null;uploader.current?.abort();cancelRecording();};},[]);
  useEffect(()=>{if(!file){setUrl('');return;}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);},[file]);
  useEffect(()=>{if(mode==='camera'&&camera.current&&stream.current){camera.current.srcObject=stream.current;void camera.current.play().catch(()=>{});}},[mode]);
  useEffect(()=>{const hide=()=>{if(document.visibilityState==='hidden'&&recorder.current?.state==='recording'){setNotice('Die Aufnahme wurde beim Verlassen des Fensters gestoppt. Prüfe die Vorschau.');stopRecording();}};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
@@ -22,12 +30,22 @@ export default function CourseVideoCapture({client,profile,sites,resumeVideo,onC
  }catch(e){if(live.current&&token===generation.current){setError(videoError(e));setMode(file?'preview':'idle');}}}
  function stopRecording(){clearInterval(timer.current);if(recorder.current?.state==='recording')recorder.current.stop();}
  function startRecording(){if(!stream.current||recorder.current?.state==='recording')return;setError('');setNotice('');chunks.current=[];discardRecording.current=false;let bytes=0;
+  const token=++generation.current;recordingDraft.current=file?{file,title,site}:null;
   try{const mime=recorderMime();const next=new MediaRecorder(stream.current,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:1200000,audioBitsPerSecond:96000});recorder.current=next;started.current=Date.now();setSeconds(0);
-   next.ondataavailable=e=>{if(live.current&&!discardRecording.current&&e.data?.size){chunks.current.push(e.data);bytes+=e.data.size;if(bytes>=maxVideoBytes-2*1024*1024){setNotice('Die Aufnahme wurde vor der Dateigrenze gestoppt.');stopRecording();}}};
-   next.onerror=()=>{discardRecording.current=true;stopRecording();release();if(live.current){setError('Die Aufnahme wurde unterbrochen. Bitte erneut aufnehmen oder eine Videodatei wählen.');setMode('idle');}};
-   next.onstop=()=>{clearInterval(timer.current);release();const recorded=chunks.current;chunks.current=[];if(!live.current||discardRecording.current)return;const mime=(next.mimeType||recorded[0]?.type||'video/webm').split(';')[0],extension=mime==='video/mp4'?'mp4':'webm',result=new File(recorded,`Aufnahme-${new Date().toISOString().replace(/[:.]/g,'-')}.${extension}`,{type:mime});chunks.current=[];if(result.size){setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');try{validateVideo(result);}catch(e){setError(videoError(e));}}else{setError('Die Aufnahme enthält keine Videodaten. Bitte erneut aufnehmen.');setMode('idle');}};
-   next.start(1000);setFile(null);setMode('recording');timer.current=setInterval(()=>{const elapsed=Math.floor((Date.now()-started.current)/1000);if(live.current)setSeconds(elapsed);if(elapsed>=maxRecordingSeconds){setNotice('Die maximale Aufnahmedauer von fünf Minuten ist erreicht.');stopRecording();}},250);
-  }catch(e){release();setError(videoError(e));setMode('idle');}
+   const current=()=>live.current&&token===generation.current&&recorder.current===next;
+   next.ondataavailable=e=>{if(current()&&!discardRecording.current&&e.data?.size){chunks.current.push(e.data);bytes+=e.data.size;if(bytes>=maxVideoBytes-2*1024*1024){setNotice('Die Aufnahme wurde vor der Dateigrenze gestoppt.');stopRecording();}}};
+   next.onerror=()=>{if(!current())return;cancelRecording();setError('Die Aufnahme wurde unterbrochen. Bitte erneut aufnehmen oder eine Videodatei wählen.');restoreRecordingDraft();};
+   next.onstop=()=>{
+    if(!current())return;
+    clearInterval(timer.current);release();recorder.current=null;const recorded=chunks.current;chunks.current=[];
+    if(discardRecording.current)return;
+    const mime=(next.mimeType||recorded[0]?.type||'video/webm').split(';')[0],extension=mime==='video/mp4'?'mp4':'webm',result=new File(recorded,`Aufnahme-${new Date().toISOString().replace(/[:.]/g,'-')}.${extension}`,{type:mime});
+    if(!result.size){setError('Die Aufnahme enthält keine Videodaten. Bitte erneut aufnehmen.');restoreRecordingDraft();return;}
+    try{validateVideo(result);recordingDraft.current=null;setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');}
+    catch(e){setError(videoError(e));if(recordingDraft.current)restoreRecordingDraft();else{setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');}}
+   };
+   next.start(1000);if(!current())return;setFile(null);setMode('recording');timer.current=setInterval(()=>{if(!current())return;const elapsed=Math.floor((Date.now()-started.current)/1000);setSeconds(elapsed);if(elapsed>=maxRecordingSeconds){setNotice('Die maximale Aufnahmedauer von fünf Minuten ist erreicht.');stopRecording();}},250);
+  }catch(e){if(live.current&&token===generation.current){cancelRecording();setError(videoError(e));restoreRecordingDraft();}}
  }
  function chooseFile(value){if(!value)return;try{validateVideo(value);const old=ticket.current;if(old&&(value.name!==old.file_name||value.size!==old.file_size||videoMime(value)!==old.mime_type))throw {localMessage:'Bitte wähle genau die ursprüngliche Videodatei dieses unvollständigen Uploads.'};release();if(!old)nonce.current=crypto.randomUUID();setFile(value);setReviewRemoval(false);setMode('preview');setError('');setNotice('');if(!title)setTitle(value.name.replace(/\.[^.]+$/,''));}catch(e){setError(videoError(e));}}
  async function upload(e){e.preventDefault();if(operation.current||!file)return;operation.current=true;setMode('uploading');setError('');setNotice('');uploader.current=new AbortController();try{
@@ -39,7 +57,7 @@ export default function CourseVideoCapture({client,profile,sites,resumeVideo,onC
   if(live.current){setNotice('Video vollständig hochgeladen und vom Server bestätigt.');setProgress(100);setMode('saved');setFile(null);onComplete({...current,state:'ready'});}
  }catch(e){if(live.current){setMode('preview');if(e.name==='AbortError')setNotice('Upload unterbrochen. Du kannst ihn mit derselben Datei fortsetzen.');else setError(videoError(e));}}finally{operation.current=false;uploader.current=null;}
  }
- async function discard(){if(operation.current)return;if(mode==='recording'){discardRecording.current=true;stopRecording();release();setMode('idle');setSeconds(0);return;}if(ticket.current){operation.current=true;setMode('deleting');setError('');try{await removeCourseVideo(client,ticket.current.id);if(!live.current)return;ticket.current=null;setPending(null);nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setNotice('Unvollständiger Upload entfernt.');onComplete(null);}catch(e){if(live.current){setError(videoError(e));setMode(file?'preview':'idle');}}finally{operation.current=false;}}else{release();nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setError('');}}
+ async function discard(){if(operation.current)return;if(mode==='recording'){cancelRecording();restoreRecordingDraft();setSeconds(0);return;}if(ticket.current){operation.current=true;setMode('deleting');setError('');try{await removeCourseVideo(client,ticket.current.id);if(!live.current)return;ticket.current=null;setPending(null);nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setNotice('Unvollständiger Upload entfernt.');onComplete(null);}catch(e){if(live.current){setError(videoError(e));setMode(file?'preview':'idle');}}finally{operation.current=false;}}else{release();recordingDraft.current=null;nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setError('');setNotice('');}}
  const canRecord=!!globalThis.MediaRecorder&&!!navigator.mediaDevices?.getUserMedia;
  return <section className="video-capture"><h3>{resumeVideo?'Upload fortsetzen':'Video aufnehmen oder hochladen'}</h3><p className="small-muted">Aufnahmen bis 5 Minuten · Dateien bis 50 MB · MP4, WebM oder MOV. Erst „Video hochladen“ speichert die Datei im Teamhub.</p>{error&&<p className="team-error" role="alert">{error}</p>}{notice&&<p className="team-notice" role="status">{notice}</p>}
  {pending&&<div className="video-pending-context"><strong>Upload: {pending.title}</strong><VideoFileDetails video={pending}/><p>Wähle zum Fortsetzen die ursprüngliche Datei mit identischem Dateinamen, Format und Größe.</p></div>}

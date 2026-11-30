@@ -1,6 +1,6 @@
 # Paket 1X – Gültige Seite nach veränderter Glocken-Inbox
 
-Stand: 30.11.2026. **Zusammengeführt und unabhängig lokal vollständig abgenommen; Veröffentlichung benötigt noch den erfolgreichen Workflow des exakten neuen Commits.** Die Entwicklung erfolgte ausschließlich in der isolierten Arbeitskopie `/tmp/teamhub-paket1x-dev-mf_uxwyu`, Branch `codex/1x-notification-pagination-20261130`, Basis `8f98d04`. Nach dem erfolgreichen 1W-Release übernahm der Lead die begrenzte Korrektur auf den bestätigten Stand `07243b6`.
+Stand: 30.11.2026. **Nach unabhängiger Abnahme und Testpräzisierung als `9638999` erfolgreich veröffentlicht; siehe Veröffentlichungsnachtrag unten.** Die Entwicklung erfolgte ausschließlich in der isolierten Arbeitskopie `/tmp/teamhub-paket1x-dev-mf_uxwyu`, Branch `codex/1x-notification-pagination-20261130`, Basis `8f98d04`. Nach dem erfolgreichen 1W-Release übernahm der Lead die begrenzte Korrektur auf den bestätigten Stand `07243b6`.
 
 ## Ziel und reproduzierter Fehler
 
@@ -75,6 +75,10 @@ Der zweite CI-Fehler betraf den B-Entwurf. Er wurde in den zehn unveränderten l
 Die drei präzisierten Fälle bestanden anschließend **30 Wiederholungen (46,6 Sekunden)**. Nur `tests/chat-notification.spec.js` änderte sich gegenüber der vollständigen lokalen 502-Abnahme; alle 199 anderen Coredateien einschließlich sämtlicher Anwendungssourcen sind hashgleich. Der neue eingefrorene Stand `/tmp/teamhub-paket1x-ci-sync-final-mk6u71zy` bestand zusätzlich unabhängig **alle 27 Chat- und 24 Paginationfälle (51 Fälle, 1,0 Minute)** ohne Fehler, ausgelassene Fälle oder Wiederholungen. Alle 200 Hashes des neuen Stands blieben vor und nach dieser Prüfung in Hauptcheckout und Snapshot identisch. Die exakte Commit-CI muss danach erneut alle 502 Fälle vor einer Bereitstellung bestehen; keine Wiederholung fehlgeschlagener Fälle wird ausgeblendet und kein Test übersprungen.
 
 Belege: `/tmp/teamhub-1x-build-readable.txt`, `/tmp/teamhub-1x-ci-repro.log`, `/tmp/teamhub-1x-ci-sync.log`, `/tmp/teamhub-1x-sync-qa-browser.log`, `/tmp/teamhub-1x-sync-manifest.json`. Dies sind lokale Prüfartefakte ohne Unternehmensdaten.
+
+### Erfolgreiche Veröffentlichung nach vollständiger erneuter CI
+
+Der korrigierte Teststand wurde als `9638999968023b0be16869833719e7737fcf6aec` erfolgreich veröffentlicht. [Workflow 46512885845](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46512885845) bestand erneut mit **allen 502 Browserfällen (8,4 Minuten)**, Datenbank-/Dienstprüfungen und Produktionstest. Sämtliche Build- und Deployschritte waren erfolgreich; Pages-Bereitstellung am 30.11.2026 um 21:14:32 UTC abgeschlossen. `main` wurde danach gegen diesen Commit abgeglichen; alle 200 finalen Coredateien stimmen auch mit dem Commitinhalt überein. Der zuvor gestoppte Lauf bleibt gesondert dokumentiert. Das bestätigt die Bereitstellung, keine echte gehostete Rollen-/Geräteabnahme.
 
 ## Grenzen und Rückweg
 

@@ -43,6 +43,7 @@ Diese Liste ergänzt die automatisierten Prüfungen. Ergebnisse erst nach einem 
 ## Video, Prüfung, Chat und Feedback
 
 - [ ] Am tatsächlichen iPhone/Android-Gerät beziehungsweise Laptop Kamera und Mikrofon freigeben, aufnehmen, stoppen und Vorschau prüfen. Ohne Freigabe bleibt der Upload einer vorhandenen Datei bedienbar.
+- [ ] Eine nur lokal vorhandene kurze Testaufnahme mit eigenem Titel und Studio behalten, eine zweite Aufnahme starten und „Aufnahme verwerfen“ wählen. Vorheriger Clip, Titel und Studio kehren zurück; der Sicherungslink lädt wieder den ersten Clip herunter. Ein gültiger zweiter Clip ersetzt dagegen den ersten. Im geöffneten Editor prüfen; Neuladen und Browserabsturz sind von diesem lokalen Schutz ausgenommen. Dafür keinen echten Kurs oder Upload ändern.
 - [ ] Ein geeignetes Testvideo hochladen. Nach Bestätigung ist es in der Bibliothek bereit; einem Kurs zuordnen. Als berechtigter Mitarbeiter abspielen, als nicht berechtigtes Konto keinen neuen Zugriff erhalten.
 - [ ] Einen Upload unterbrechen und mit derselben Datei fortsetzen. Kein zweiter Videoeintrag entsteht; ein fehlgeschlagener Upload wird nicht als bereit angezeigt.
 - [ ] Lektionen bestätigen, Wissenscheck mit einer/mehreren Antworten und kurzer Texteingabe bearbeiten. Ein falscher Versuch zählt nicht als bestanden. Ggf. separate Praxisbestätigung durch die berechtigte Leitung durchführen.
