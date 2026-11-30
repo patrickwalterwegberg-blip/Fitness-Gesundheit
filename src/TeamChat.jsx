@@ -5,16 +5,16 @@ import {communicationError,communicationMigration,communicationRpc} from './team
 import './team-communication.css';
 export function CommunicationSetup({admin}){return <div className="info-note"><span>{admin?<>Einmalig <a href={communicationMigration} target="_blank" rel="noreferrer">007_chat_feedback_access.sql</a> vollständig im <a href="https://supabase.com/dashboard/project/ftcurcqduzrxsvkujfql/sql/new" target="_blank" rel="noreferrer">Supabase SQL Editor</a> ausführen. Danach aktualisieren. Bestehende Daten bleiben erhalten.</>:'Bitte wende dich für die Einrichtung an Patrick Walter.'}</span></div>;}
 const messageTime=value=>new Date(value).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'});
-export default function TeamChat({client,profile,sites,inbox,initialChannel=null}){
- const[selected,setSelected]=useState(initialChannel),[messages,setMessages]=useState([]),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(false),[olderBusy,setOlderBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[readError,setReadError]=useState(''),[busy,setBusy]=useState(false),[drafts,setDrafts]=useState({}),[editor,setEditor]=useState(null),[revision,setRevision]=useState(0),[browsingHistory,setBrowsingHistory]=useState(false);
+export default function TeamChat({client,profile,sites,inbox,focusChat=null}){
+ const[selected,setSelected]=useState(focusChat?.channel_id||null),[messages,setMessages]=useState([]),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(false),[olderBusy,setOlderBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[readError,setReadError]=useState(''),[busy,setBusy]=useState(false),[drafts,setDrafts]=useState({}),[editor,setEditor]=useState(null),[revision,setRevision]=useState(0),[browsingHistory,setBrowsingHistory]=useState(false);
  const live=useRef(true),operation=useRef(false),nonce=useRef({}),readCursor=useRef(0),readBusy=useRef(false),generation=useRef(0),currentChannel=useRef(null),olderMode=useRef(false),messageList=useRef(null),conversation=useRef(null);currentChannel.current=selected;
  const {can}=usePermissions();
- useEffect(()=>{if(initialChannel)setSelected(initialChannel);},[initialChannel]);
+ useEffect(()=>{if(focusChat?.channel_id){setSelected(focusChat.channel_id);setNotice('');setRevision(n=>n+1);}},[focusChat]);
  const channel=inbox.channels.find(c=>c.id===selected),admin=can('chat.channels',profile.role==='admin');
  useEffect(()=>{live.current=true;return()=>{live.current=false;generation.current++;};},[]);
  useEffect(()=>{if(!olderMode.current&&messageList.current)messageList.current.scrollTop=messageList.current.scrollHeight;},[messages,browsingHistory]);
  useEffect(()=>{if(selected&&innerWidth<=760)conversation.current?.scrollIntoView({block:'start'});},[selected]);
- useEffect(()=>{if(selected&&!inbox.loading&&!inbox.channels.some(c=>c.id===selected)){setSelected(null);setMessages([]);}},[inbox.channels,selected,inbox.loading]);
+ useEffect(()=>{if(!inbox.loading)setSelected(current=>current&&!inbox.channels.some(c=>c.id===current)?null:current);},[inbox.channels,selected,inbox.loading]);
  useEffect(()=>{
   const version=++generation.current;olderMode.current=false;setBrowsingHistory(false);setMessages([]);setHasMore(false);setError('');setReadError('');readCursor.current=0;if(!selected)return;let controller;
   async function load(first=false){controller?.abort();const current=controller=new AbortController();if(first)setLoading(true);try{const data=await communicationRpc(client,'team_chat_history',{p_channel:selected,p_before:null,p_size:50},current.signal);if(live.current&&!current.signal.aborted&&version===generation.current&&(!olderMode.current||first)){setMessages(data.messages);setHasMore(data.has_more);setError('');}}catch(e){if(!current.signal.aborted&&live.current&&version===generation.current){setError(communicationError(e));if(e.code==='42501')setMessages([]);}}finally{if(live.current&&!current.signal.aborted&&version===generation.current)setLoading(false);}}

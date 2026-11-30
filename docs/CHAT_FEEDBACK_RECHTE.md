@@ -82,3 +82,11 @@ Dafür nach den bestehenden Teamhub-Erweiterungen die vollständige Datei [019_f
 Ein Frontend-Deployment installiert diese Datei nicht. Bei fehlender 019 zeigt der Link einen entsprechenden Hinweis; nicht stattdessen alte Komplettmigrationen erneut ausführen. Die gewöhnliche Liste und ihre Formulare benötigen die neue Einzelabfrage nicht. Bereits gelesene Meldungen lassen sich erneut öffnen. Nach Speichern wird das konkrete Ziel erneut abgefragt; bei bestätigt verlorenem Zugriff verschwindet sein Detail. Gewöhnliche Speicherfehler erhalten den Antwortentwurf.
 
 [Rückweg](../backend/supabase/rollback/019_feedback_notification_detail.sql) nur gemeinsam mit dem passenden Frontend-Rückweg verwenden: Er entfernt die neue Einzelabfrage, keine Feedbackdaten oder Lesestände. [Prüfstand und Grenzen](phase2/PAKET_1T_FEEDBACK_BENACHRICHTIGUNGSZIEL.md).
+
+## Chatkanal direkt aus der Glocke öffnen
+
+„Chat öffnen“ prüft zuerst die genaue Kanal-ID in der aktuellen, serverseitig freigegebenen Chat-Inbox. Ist der Kanal dort nicht verfügbar oder schlägt die Prüfung fehl, bleibt die Meldung ungelesen und die Glocke offen. Bereits gelesene Meldungen öffnen ihren Kanal erneut, auch wenn du dazwischen einen anderen Kanal ausgewählt hast. Nicht abgesendete Nachrichtenentwürfe bleiben pro Kanal erhalten; durch das Öffnen wird keine Nachricht versendet und kein Kanal geändert.
+
+Ein frischer Kanalstand darf nicht durch eine ältere ausstehende Antwort ersetzt werden. Wurde nach der Zielvorprüfung bereits ein neuerer Kanalentzug erkannt, wird der alte vorbereitete Stand nicht wieder übernommen. Neuere erlaubte Titel und Zähler bleiben erhalten; neuere noch laufende Aktualisierungen laufen weiter. Ein reiner Netzfehler beweist keinen Rechteentzug. Ein bereits erfolgreich serverseitig gespeicherter Lesestand kann durch einen anschließend verweigerten Ansichtswechsel nicht atomar zurückgenommen werden.
+
+Der bestehende lesende Adminzugriff auf archivierte Kanäle bleibt erhalten; Senden bleibt dort gesperrt. Mitarbeiter erhalten dadurch keinen neuen Archivzugriff. Eine fehlende Chateinrichtung wird als Erweiterung 007 bezeichnet. Für diese Linkkorrektur ist **keine neue SQL-Datei** erforderlich; in vorhandenen Projekten keine alte Komplettmigration darüber ausführen. [Prüfstand und Rückweg](phase2/PAKET_1W_CHAT_BENACHRICHTIGUNGSZIEL.md).

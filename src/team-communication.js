@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 export const teamPages={dashboard:'Eigene Übersicht',tasks:'Aufgaben',calendar:'Kalender',learning:'Lernhub',knowledge:'Wissenshub',chat:'Chat',feedback:'Feedback',files:'Dateien',modules:'Eigene Module',builder:'Modulbaukasten',controlling:'Controlling',access:'Mitarbeiterzugänge'};
 export const standardPages=['dashboard','tasks','calendar','learning','knowledge','chat','feedback'];
 export const defaultPages=role=>role==='admin'?Object.keys(teamPages):role==='studio_manager'?[...standardPages,'files','modules','builder']:[...standardPages];
@@ -14,6 +14,15 @@ export function communicationError(error){
  return error?.localMessage||'Die Serverabfrage oder Speicherung konnte nicht bestätigt werden. Bitte erneut versuchen.';
 }
 export async function communicationRpc(client,name,args,signal){const query=client.rpc(name,args);const result=await(signal?query.abortSignal(signal):query);if(result.error)throw {...result.error,status:result.status};return result.data;}
+const validChatInbox=data=>Array.isArray(data?.channels)&&Number.isSafeInteger(data.unread)&&data.unread>=0;
+export async function chatNotificationTarget(client,id,signal){
+ let data;
+ try{data=await communicationRpc(client,'team_chat_inbox',{},signal);}
+ catch(error){if(['PGRST202','PGRST205','42P01'].includes(error?.code)||error?.status===404)throw {localMessage:'Für den direkten Chatlink fehlt noch Erweiterung 007. Bitte wende dich an Patrick Walter.'};throw error;}
+ if(!validChatInbox(data))throw new Error('Invalid inbox');
+ if(!id||!data.channels.some(channel=>channel.id===id))throw {localMessage:'Dieser Chatkanal ist nicht mehr verfügbar. Aktualisiere deine Benachrichtigungen.'};
+ return data;
+}
 // A notification must resolve its exact source before it can be marked read.
 export async function feedbackDetail(client,id,signal){
  let ticket;
@@ -34,11 +43,47 @@ export function useTeamScope(client,profile){
 }
 export function useTeamChatInbox(client,profile,enabled){
  const key=profile?.id||'';const[state,setState]=useState(null),[reload,setReload]=useState(0);
+ const contextRef=useRef(null),contextKey=enabled?key:'';
+ if(contextRef.current?.key!==contextKey)contextRef.current={key:contextKey,version:0,controller:null,snapshot:null,failure:null,checkpoint:null};
+ const context=contextRef.current;
  useEffect(()=>{
   if(!client||!key||!enabled){setState(null);return;}let controller,live=true;
-  async function load(){controller?.abort();const current=controller=new AbortController();try{const data=await communicationRpc(client,'team_chat_inbox',{},current.signal);if(!Array.isArray(data?.channels)||!Number.isSafeInteger(data.unread)||data.unread<0)throw new Error('Invalid inbox');if(live&&!current.signal.aborted)setState({key,...data,error:''});}catch(e){if(live&&!current.signal.aborted)setState(previous=>({key,channels:e.code==='42501'?[]:previous?.key===key?previous.channels:[],unread:e.code==='42501'?0:previous?.key===key?previous.unread:0,error:communicationError(e)}));}}
+  async function load(){
+   controller?.abort();const current=controller=new AbortController(),version=++context.version;context.controller=current;
+   const latest=()=>live&&!current.signal.aborted&&contextRef.current===context&&context.version===version;
+   try{
+    const data=await communicationRpc(client,'team_chat_inbox',{},current.signal);
+    if(!validChatInbox(data))throw new Error('Invalid inbox');
+    if(latest()){context.snapshot={version,data};context.failure=null;setState({key,...data,error:''});}
+   }catch(e){
+    if(latest()){
+     context.failure={version,error:e};
+     // A denied source is authoritative. A transport failure proves no removal.
+     if(e.code==='42501')context.snapshot={version,data:{channels:[],unread:0}};
+     setState(previous=>({key,channels:e.code==='42501'?[]:previous?.key===key?previous.channels:[],unread:e.code==='42501'?0:previous?.key===key?previous.unread:0,error:communicationError(e)}));
+    }
+   }
+  }
   const focus=()=>{if(document.visibilityState==='visible')void load();};void load();const timer=setInterval(focus,15000);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
   return()=>{live=false;controller?.abort();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
  },[client,key,enabled,reload]);
- return {...(state?.key===key&&enabled?state:{channels:[],unread:0,error:''}),loading:enabled&&state?.key!==key,refresh:()=>setReload(n=>n+1)};
+ function checkpoint(){
+  if(!enabled||contextRef.current!==context)return null;
+  // Number the request boundary before the preflight starts. Only older hook
+  // requests are invalidated; later requests must keep running and keep priority.
+  const point={version:++context.version};context.checkpoint=point;context.controller?.abort();return point;
+ }
+ function isTargetCurrent(point,id){
+  if(!enabled||contextRef.current!==context||!point||context.checkpoint!==point)return false;
+  return !context.snapshot||context.snapshot.version<=point.version||context.snapshot.data.channels.some(channel=>channel.id===id);
+ }
+ function accept(data,point,id){
+  if(!validChatInbox(data)||!isTargetCurrent(point,id))return false;
+  // Preserve the whole newer result, including titles and unread counters.
+  if(context.snapshot?.version>point.version)return true;
+  context.snapshot={version:point.version,data};
+  const error=context.failure?.version>point.version?communicationError(context.failure.error):'';
+  setState({key,...data,error});return true;
+ }
+ return {...(state?.key===key&&enabled?state:{channels:[],unread:0,error:''}),loading:enabled&&state?.key!==key,refresh:()=>setReload(n=>n+1),checkpoint,isTargetCurrent,accept};
 }

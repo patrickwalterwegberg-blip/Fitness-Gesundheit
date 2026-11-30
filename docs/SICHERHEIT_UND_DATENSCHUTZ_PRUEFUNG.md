@@ -111,3 +111,9 @@ Browser-/Diensttests und Produktionstest verwenden simulierte Backend-/Mail-/Mod
 ## Ergänzung: Betriebsprüfung in der Anwendung
 
 Die [Betriebsprüfung](BETRIEBSPRUEFUNG.md) stellt die lesende technische Bestandsaufnahme für aktive Admins direkt auf Startseite und unter Mitarbeiterzugänge bereit. Erweiterung 014 ergänzt eine geschützte RPC mit festgelegten Metadaten und aggregierten Zählern. Damit können Betreiber tatsächliche Werte im eigenen Projekt abrufen, ohne personenbezogene Inhalte oder Secrets weiterzugeben. Die Anzeige erteilt keine pauschale Freigabe und bestätigt keine Backups, Verträge, Region, Zustellung oder Modellantworten. Installation und echter produktiver Abruf bleiben separat auszuführen. Der [Datenschutzhinweis-Entwurf](DATENSCHUTZHINWEISE_ENTWURF.md) enthält noch auszufüllende Unternehmensangaben und wird deshalb nicht als fertige Erklärung in der Anwendung veröffentlicht.
+
+## Aktualisierung der Abhängigkeitsprüfung am 30.11.2026
+
+Mit unverändertem `package-lock.json` wurden sowohl die Produktionsabhängigkeiten (`npm audit --omit=dev --json`) als auch der vollständige deklarierte Abhängigkeitsgraph (`npm audit --json`) gegen `https://registry.npmjs.org` lesend geprüft. Beide Befehle endeten erfolgreich und meldeten jeweils **0 bekannte Schwachstellen**; das vollständige Metadatenset erfasste 123 Pakete. Keine Versionen wurden aktualisiert, keine Mitarbeiterdaten an den Prüfdienst übergeben. Die Paketkategorien der Registry überlappen und werden nicht zu einer erfundenen Gesamtzahl addiert.
+
+Der Befund beschreibt die Registry zum Prüfzeitpunkt. Unbekannte Schwachstellen, eigene Anwendungsfehler, tatsächliche Supabase-Regeln, Hostingheader, Datenschutzunterlagen und Wiederherstellung bleiben davon unabhängig zu prüfen. Die Ausführung von SQL 019 wurde am selben Tag vom Nutzer gemeldet; eine echte gehostete Rollenabnahme wurde hier damit nicht vorgenommen.

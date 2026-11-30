@@ -33,3 +33,7 @@ Es ist keine neue SQL-Ausführung für dieses Paket erforderlich. Die frühere 0
 ## Rückweg
 
 Geprüften Frontend-Ausgangsstand `b38b73a` nach regulärer Prüfung erneut bereitstellen. Keine Datenbankrückmigration. Dabei kehren die alten Onboardinglink-Einschränkungen zurück; kein automatischer Rollback.
+
+## Veröffentlichungsnachtrag 30.11.2026
+
+Commit `8f98d04a10c30f3495dca79e86b308a033a5ccb4` wurde mit [Workflow 46361676172](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46361676172) erfolgreich bereitgestellt. Im exakten Commitlauf bestanden 451 Browserfälle und der Produktionstest. Die Veröffentlichung belegt keine echte Rollen-/Geräte-/Postfach- oder Wiederherstellungsabnahme. Das Unternehmensziel bleibt aktiv.
