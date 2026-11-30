@@ -1,6 +1,6 @@
 # Paket 1W – Chatkanal aus der Glocke öffnen
 
-Stand: 30.11.2026. **Unabhängig lokal vollständig abgenommen; Veröffentlichung benötigt noch den erfolgreichen Workflow des exakten neuen Commits.** Isolierte Arbeitskopie `/tmp/teamhub-paket1w-dev-k17mqiyj`, Branch `codex/1w-chat-targets-20261130`, Ausgangsstand `8f98d04`. Der Implementierungs-Agent änderte nur diese Arbeitskopie; nach unabhängiger Quellprüfung übernahm der Lead die sechs geprüften Dateien in den Hauptcheckout. Der abschließende QA-Lauf verwendete einen eingefrorenen separaten Stand.
+Stand: 30.11.2026. **Unabhängig abgenommen und als `07243b6` erfolgreich veröffentlicht; Workflow und Bereitstellung siehe Nachtrag unten.** Isolierte Arbeitskopie `/tmp/teamhub-paket1w-dev-k17mqiyj`, Branch `codex/1w-chat-targets-20261130`, Ausgangsstand `8f98d04`. Der Implementierungs-Agent änderte nur diese Arbeitskopie; nach unabhängiger Quellprüfung übernahm der Lead die sechs geprüften Dateien in den Hauptcheckout. Der abschließende QA-Lauf verwendete einen eingefrorenen separaten Stand.
 
 ## Ziel und bestätigte Ausgangsfehler
 
@@ -74,6 +74,10 @@ Die Zielprüfung und die Lesemarkierung sind zwei getrennte Serveraufrufe. SQL01
 `team_chat_inbox()` liefert unter `chat_visible()` alle aktuell zulässigen Kanäle, einschließlich archivierter Kanäle für Admin. Das Paket erweitert diese Freigaben nicht. Es öffnet den Kanal; eine genaue Sprungposition zu einer alten Nachrichten-ID ist kein neues Feature dieses Pakets.
 
 Alle Backend-, Konto- und Rollenwechselantworten sind simuliert. Der Mobiltest ist keine Abnahme auf einem echten iPhone oder Androidgerät. Gehostete SQL-Funktionskörper und echte Studiozugriffsgrenzen bleiben gesondert abzunehmen. Keine echten Nachrichten, Administrationsänderungen, neuen SQL-Funktionen oder KI-Aktivierung vorgenommen.
+
+## Nachtrag zur Veröffentlichung
+
+Der exakte Commit `07243b6cc683d8312391fbb90e4f4c6bf6b98277` wurde am 30.11.2026 erfolgreich auf GitHub Pages bereitgestellt. [Workflow 46431292353](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46431292353): **478 Browserfälle (9,7 Minuten)** und Produktionstest bestanden; sämtliche Build- und Deployschritte erfolgreich, Bereitstellung abgeschlossen um 13:54:33 UTC. `main` wurde danach gegen diesen Commit abgeglichen. Alle 199 eingefrorenen Quell-/Test-/Konfigurationsdateien stimmen auch mit dem Commitinhalt überein. Dies bestätigt die Bereitstellung; echte gehostete Rollen-/Geräteabnahmen bleiben separat offen.
 
 ## Rückweg
 
