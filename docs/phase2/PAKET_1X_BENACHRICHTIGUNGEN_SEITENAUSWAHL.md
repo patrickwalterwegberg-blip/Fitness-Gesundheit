@@ -64,6 +64,18 @@ Der eingefrorene gemeinsame Stand `/tmp/teamhub-paket1x-final-gd8g8lyn` bestand 
 
 Belege: `/tmp/teamhub-1x-qa-{build,browser,db,access,assistant,production}.log`, Manifest `/tmp/teamhub-1x-manifest.json`, Mobilbild im QA-Stand unter `test-results/notification-pagination-mobile.png`. Das sind lokale synthetische Prüfartefakte, keine gehostete Betriebsabnahme. Die Veröffentlichung bleibt an den vollständigen Testlauf für den exakten neuen Commit und einen erfolgreichen Pages-Deploy gebunden.
 
+### Erster CI-Lauf gestoppt und Testbarrieren präzisiert
+
+Der erste Commit `ff360e20b16a9b89739a87dbacc46204635523bd` wurde durch [Workflow 46436472057](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46436472057) **nicht veröffentlicht**: 500 Browserfälle bestanden, zwei bestehende Chatfälle schlugen fehl. Es gab keinen Pages-Deploy dieses Commits. Die vorherige lokale unabhängige 502-Abnahme wird dadurch nicht als erfolgreicher CI-Nachweis ausgegeben.
+
+Die unveränderte Anwendung wurde mit den beiden betroffenen Fällen je zehnmal geprüft: 19 von 20 Prüfungen bestanden; der Fall „neuerer Inboxentzug vor verzögertem Preflight“ scheiterte einmal erneut. Seine Fixture erhöhte `lookupCompleted` bereits vor Zustellung und Anwendung der Antwort im Browser. Das Freigeben der älteren Antwort nach diesem Serverzähler belegte deshalb noch keinen im Browser beobachteten Entzug. Die beiden davon betroffenen Entzugfälle warten jetzt auf das sichtbare Verschwinden eines zuvor sichtbaren Ungelesen-Status, bevor sie die alte Antwort freigeben. Alle ursprünglichen Ergebnisprüfungen bleiben erhalten.
+
+Der zweite CI-Fehler betraf den B-Entwurf. Er wurde in den zehn unveränderten lokalen Wiederholungen nicht reproduziert; seine konkrete Ursache bleibt unbewiesen. Der Test wartet jetzt auf einen eindeutigen frisch geladenen B-Verlauf und bestätigt die Eingabe ausdrücklich vor der Navigation. Die Prüfung des erhaltenen Entwurfs nach A → B bleibt unverändert. Dies ist eine präzisierte Testvoraussetzung, kein behaupteter Produktfix und keine pauschale Flake-Einstufung.
+
+Die drei präzisierten Fälle bestanden anschließend **30 Wiederholungen (46,6 Sekunden)**. Nur `tests/chat-notification.spec.js` änderte sich gegenüber der vollständigen lokalen 502-Abnahme; alle 199 anderen Coredateien einschließlich sämtlicher Anwendungssourcen sind hashgleich. Der neue eingefrorene Stand `/tmp/teamhub-paket1x-ci-sync-final-mk6u71zy` bestand zusätzlich unabhängig **alle 27 Chat- und 24 Paginationfälle (51 Fälle, 1,0 Minute)** ohne Fehler, ausgelassene Fälle oder Wiederholungen. Alle 200 Hashes des neuen Stands blieben vor und nach dieser Prüfung in Hauptcheckout und Snapshot identisch. Die exakte Commit-CI muss danach erneut alle 502 Fälle vor einer Bereitstellung bestehen; keine Wiederholung fehlgeschlagener Fälle wird ausgeblendet und kein Test übersprungen.
+
+Belege: `/tmp/teamhub-1x-build-readable.txt`, `/tmp/teamhub-1x-ci-repro.log`, `/tmp/teamhub-1x-ci-sync.log`, `/tmp/teamhub-1x-sync-qa-browser.log`, `/tmp/teamhub-1x-sync-manifest.json`. Dies sind lokale Prüfartefakte ohne Unternehmensdaten.
+
 ## Grenzen und Rückweg
 
 Alle Backendantworten, Datenänderungen und Rollenbedingungen der Browserfälle sind simuliert. Der Mobilfall ersetzt keinen echten Gerätetest. Es wurde keine gehostete Inbox, SQL-Installation oder tatsächliche Studiozugriffstrennung geprüft. Keine echten Meldungen oder Nachrichten erzeugt und keine generative KI aktiviert.
