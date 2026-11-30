@@ -26,3 +26,12 @@ export function onboardingError(error){
  return 'Die Abfrage oder Änderung konnte nicht bestätigt werden. Bitte erneut versuchen.';
 }
 export async function onboardingRpc(client,name,args={},signal){const q=client.rpc(name,args);const r=await(signal?q.abortSignal(signal):q);if(r.error)throw r.error;return r.data;}
+
+// Notifications refer to the learner's own current plan, never a management preview.
+export async function onboardingNotificationTarget(client,id,userId,signal){
+ let data;
+ try{data=await onboardingRpc(client,'my_onboarding',{},signal);}
+ catch(error){if(['PGRST202','PGRST205','42P01'].includes(error?.code))throw {localMessage:onboardingError(error)};throw error;}
+ if(!Array.isArray(data?.plans))throw new Error('Invalid personal onboarding response');
+ if(!data.plans.some(plan=>plan.id===id&&plan.learner_id===userId))throw {localMessage:'Dieser Einarbeitungsplan ist nicht mehr für deinen Zugang verfügbar. Aktualisiere deine Benachrichtigungen.'};
+}

@@ -1,5 +1,5 @@
 import CardAction from './CardAction';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,BookOpen,Check,CheckCircle2,ClipboardCheck,Copy,Flag,ListTodo,Plus,RefreshCw,ShieldCheck,UserCheck} from 'lucide-react';
 import {usePermissions} from './team-permissions';
 import {useStudioClock} from './clock';
@@ -23,11 +23,12 @@ export function OnboardingSummary({client,onOpen,refreshKey}){
  const plan=result.data.plans.find(p=>p.done<p.total)||result.data.plans[0],progress=onboardingProgress(plan),next=plan.steps.find(s=>!s.done);
  return <section className="panel action-card onboarding-summary"><CardAction label={`Einarbeitungsplan ${plan.title} öffnen`} onOpen={()=>onOpen(plan.id)}/><span className="onboarding-summary-icon"><Flag size={27}/></span><div><span className="eyebrow">DEIN START IM TEAM</span><h3>{progress.complete?'Onboarding abgeschlossen':plan.title}</h3><p>{progress.done}/{progress.total} Schritte erledigt · Ansprechpartner: {plan.mentor_name}</p>{next&&<small>Als Nächstes: {next.title}</small>}<progress value={progress.percent} max="100" aria-label="Onboardingfortschritt"/></div><button className="button" onClick={()=>onOpen(plan.id)}>{progress.complete?'Plan ansehen':'Onboarding fortsetzen'}<ArrowRight size={16}/></button></section>;
 }
-export default function TeamOnboarding({client,profile,sites,people,memberships,courses,mode='mine',onCourse,onTask,onChanged,focusEnrollment}){
+export default function TeamOnboarding({client,profile,sites,people,memberships,courses,mode='mine',onCourse,onTask,onChanged,focusEnrollment,focusRequest=null}){
  const {can}=usePermissions(),{today}=useStudioClock();const mayTemplates=can('onboarding.templates'),mayAssign=can('onboarding.assign'),mayReview=can('onboarding.review');
  const [reload,setReload]=useState(0),[site,setSite]=useState(''),[page,setPage]=useState(0),[templatePage,setTemplatePage]=useState(0),[current,setCurrent]=useState(focusEnrollment||''),[editor,setEditor]=useState(null),[assign,setAssign]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');const operation=useRef(false),live=useRef(true);
- useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);useEffect(()=>{setPage(0);setCurrent('');setError('');setNotice('');},[mode]);useEffect(()=>{if(focusEnrollment)setCurrent(focusEnrollment);},[focusEnrollment]);
- const result=useOnboardingQuery(client,mode==='mine'?'my_onboarding':'team_onboarding',mode==='mine'?{}:{p_studio:site||null,p_page:page,p_size:20},mode==='mine'||mayReview,reload);
+ useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);useEffect(()=>{setPage(0);setCurrent('');setError('');setNotice('');},[mode]);useEffect(()=>{if(focusEnrollment&&(mode==='mine'||!focusRequest)){setCurrent(focusEnrollment);setError('');setNotice('');}},[focusEnrollment,focusRequest,mode]);
+ const planReload=useMemo(()=>({revision:reload,focus:mode==='mine'?focusRequest:null}),[reload,mode,focusRequest]);
+ const result=useOnboardingQuery(client,mode==='mine'?'my_onboarding':'team_onboarding',mode==='mine'?{}:{p_studio:site||null,p_page:page,p_size:20},mode==='mine'||mayReview,planReload);
  const library=useOnboardingQuery(client,'onboarding_template_library',{p_page:templatePage,p_size:20},mode==='manage'&&(mayTemplates||mayAssign),reload);
  const plans=result.data?.plans||[],templates=library.data?.templates||[],selected=plans.find(p=>p.id===current)||(current?null:plans[0]),isOwn=selected?.learner_id===profile.id;
  const unavailableTarget=mode==='mine'&&!!current&&!result.loading&&!result.error&&!selected;

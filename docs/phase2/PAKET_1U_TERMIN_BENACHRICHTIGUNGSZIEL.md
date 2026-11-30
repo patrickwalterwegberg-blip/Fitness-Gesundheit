@@ -31,3 +31,7 @@ Für dieses Paket ist keine neue SQL-Ausführung nötig. Die frühere SQL-Datei 
 ## Rückweg
 
 Zum geprüften Frontend-Ausgangsstand `a757452` zurückkehren und vor erneuter Bereitstellung regulär testen. Es gibt keine Datenbankmigration zurückzunehmen. Dabei kehrt die ältere Reihenfolge mit später Zielprüfung zurück; kein automatischer Rollback.
+
+## Veröffentlichungsnachtrag
+
+Commit `b38b73a92db3715d418020508e6275086e15def7` wurde mit [Workflow 46311106454](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46311106454) erfolgreich bereitgestellt. Im exakten Commitlauf bestanden 434 Browserfälle und der Produktionstest. Eine echte Termin-/Geräte-/Rollenabnahme folgt daraus nicht.

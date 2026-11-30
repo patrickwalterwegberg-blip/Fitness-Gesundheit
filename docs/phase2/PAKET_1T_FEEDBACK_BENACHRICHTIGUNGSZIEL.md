@@ -35,3 +35,7 @@ Die Arbeitsumgebung verfügt über keinen privaten Supabase-Verwaltungszugriff. 
 ## Nachtrag 29.11.2026
 
 Commit `a757452c119d05a6274995d03e025e0c60f117cf` wurde mit [Workflow 45818419346](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/45818419346) erfolgreich bereitgestellt. Im exakten Commitlauf bestanden 422 Browserfälle und der Produktionstest. Die spätere Aufforderung „Weiter machen“ bestätigt keine Ausführung der SQL-Datei: Erweiterung 019 und der gehostete Feedback-Direktlink bleiben bis zu einer entsprechenden Rückmeldung oder berechtigten Prüfung offen.
+
+## Betreiberrückmeldung 30.11.2026
+
+Der Nutzer bestätigte auf die konkrete Frage nach SQL 019: „Ja, erfolgreich ausgeführt“. Damit ist die Ausführung als Betreiber-Rückmeldung erfasst. Eine unabhängige Prüfung des gehosteten Funktionskörpers oder der Feedbacklinks nach einem realen Rechte-/Studioentzug wurde hier nicht durchgeführt; diese Abnahme bleibt separat.

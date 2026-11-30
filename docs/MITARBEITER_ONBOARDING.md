@@ -82,3 +82,11 @@ Die lokalen Browserprüfungen verwenden simulierte Serverantworten; Datenbankpr�
 ## Einzelne Einladung mit Einarbeitungsplan verbinden
 
 Im Einladungsformular kann die Leitung jetzt ausdrücklich eine veröffentlichte Vorlage mit Studio, Startdatum und Mentor auswählen. Die Vorschau zeigt Schritte und Fristen; erst die bestätigte Aktion fordert die Mail und anschließend den Plan an. [Ablauf, Rechte und Behandlung von Teilfehlern](EINLADUNG_MIT_ONBOARDING.md).
+
+## Persönlichen Plan aus der Glocke öffnen
+
+Eine Onboardingmeldung prüft vor dem Gelesen-Markieren den aktuellen eigenen Plan. Fehlt der Plan oder wurde der Zugriff entzogen, bleibt die Glocke offen und die Meldung ungelesen. Fremde Pläne werden dabei auch für Leitung nicht als persönlicher Plan geöffnet. Die bestehende Schnittstelle `my_onboarding` liefert ausschließlich die eigenen aktuell sichtbaren Pläne.
+
+Dieselbe gelesene Meldung lässt sich erneut öffnen: Auch nach Auswahl eines anderen Plans oder dem Wechsel zu „Meine Kurse“ wird wieder der zugehörige persönliche Plan gewählt. Eine veraltete eigene Liste wird nachgeladen. Der Wechsel aus „Onboarding verwalten“ öffnet den persönlichen Zielplan; ein alter persönlicher Fokus wird nicht auf die Teamliste übertragen. Der gesamte Lernhub wird dafür nicht zurückgesetzt, sodass beispielsweise eine noch nicht abgesendete Quizantwort bei Rückkehr erhalten bleibt.
+
+Für diese Linkkorrektur gibt es **keine neue SQL-Datei**. Die bestehende Einrichtung 012 bleibt erforderlich. Bei fehlender Einrichtung wird 012 benannt; in einem bereits eingerichteten Projekt mit neueren Korrekturen keine alten Komplettmigrationen blind darüber ausführen. [Paket, Prüfung und Rückweg](phase2/PAKET_1V_ONBOARDING_BENACHRICHTIGUNGSZIEL.md). Echte Rollen-/Geräteabnahme bleibt separat.
