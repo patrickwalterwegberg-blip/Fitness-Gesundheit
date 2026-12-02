@@ -4,6 +4,8 @@ Responsive Plattform im Schwarz-Gold-Design für Sögel, Bersenbrück, Dörpen, 
 
 [Teamhub öffnen](https://patrickwalterwegberg-blip.github.io/Fitness-Gesundheit/) · [Passwort-Anmeldung](https://patrickwalterwegberg-blip.github.io/Fitness-Gesundheit/login.html) · [Funktionsaudit und offene Punkte](docs/FUNKTIONS_AUDIT.md) · [Abnahme mit echten Konten](docs/ABNAHME_CHECKLISTE.md) · [Sicherheits- und Datenschutzprüfung](docs/SICHERHEIT_UND_DATENSCHUTZ_PRUEFUNG.md) · [Betriebsprüfung im Hub](docs/BETRIEBSPRUEFUNG.md)
 
+**Für den Alltag:** [Kurzanleitung für Mitarbeiter](docs/MITARBEITER_KURZANLEITUNG.md) · [Admin-Handbuch](docs/ADMIN_HANDBUCH.md).
+
 ## Gemeinsame Funktionen im Teamzugang
 
 | Bereich | Vorhandener Umfang | Anleitung |

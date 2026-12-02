@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {scopeValue} from './task-draft';
 export const teamPages={dashboard:'Eigene Übersicht',tasks:'Aufgaben',calendar:'Kalender',learning:'Lernhub',knowledge:'Wissenshub',chat:'Chat',feedback:'Feedback',files:'Dateien',modules:'Eigene Module',builder:'Modulbaukasten',controlling:'Controlling',access:'Mitarbeiterzugänge'};
 export const standardPages=['dashboard','tasks','calendar','learning','knowledge','chat','feedback'];
 export const defaultPages=role=>role==='admin'?Object.keys(teamPages):role==='studio_manager'?[...standardPages,'files','modules','builder']:[...standardPages];
@@ -31,15 +32,33 @@ export async function feedbackDetail(client,id,signal){
  if(!ticket||ticket.id!==id)throw {code:'FEEDBACK_UNAVAILABLE',localMessage:'Dieses Feedback ist nicht mehr verfügbar. Aktualisiere deine Benachrichtigungen.'};
  return ticket;
 }
-export function useTeamScope(client,profile){
+export function useTeamScope(client,profile,observations){
  const key=profile?`${profile.id}|${profile.role}`:'';const[state,setState]=useState(null),[reload,setReload]=useState(0);
+ const observer=useRef(observations);observer.current=observations;
+ const contextRef=useRef(null);if(contextRef.current?.client!==client||contextRef.current?.key!==key)contextRef.current={client,key,request:0};const context=contextRef.current;
  useEffect(()=>{
   if(!client||!profile){setState(null);return;}let controller,live=true;
-  async function load(){controller?.abort();const current=controller=new AbortController();try{const data=await communicationRpc(client,'team_access_context',{},current.signal);if(!Array.isArray(data?.pages))throw new Error('Invalid access context');if(!current.signal.aborted&&live)setState({key,pages:data.pages,version:Number(data.version)||7,capabilities:Array.isArray(data.capabilities)?data.capabilities:[],canDesign:data.can_design===true,missing:false,error:''});}catch(e){if(current.signal.aborted||!live)return;if(e.status===404||['PGRST202','PGRST205'].includes(e.code))setState({key,pages:defaultPages(profile.role),canDesign:profile.role==='admin',missing:true,error:''});else setState({key,pages:[],canDesign:false,missing:false,error:communicationError(e)});}}
+  async function load(){
+   controller?.abort();const current=controller=new AbortController(),number=++context.request,token=observer.current?.begin();
+   const active=()=>live&&!current.signal.aborted&&contextRef.current===context&&number===context.request;
+   try{
+    const result=await client.rpc('team_access_context',{}).abortSignal(current.signal);
+    if(!active())return;
+    if(result.error)throw {...result.error,status:result.status};
+    const value=scopeValue(result.data);if(!value)throw {status:200,message:'Invalid access context'};
+    if(observer.current?.result(token,{data:result.data,status:result.status})===false)return;
+    setState({context,...value,missing:false,error:'',source:'rpc'});
+   }catch(e){
+    if(!active())return;
+    if(observer.current?.result(token,{error:e,status:e.status})===false)return;
+    if(e.status===404||['PGRST202','PGRST205'].includes(e.code))setState({context,pages:defaultPages(profile.role),capabilities:[],canDesign:profile.role==='admin',missing:true,error:'',source:'fallback'});
+    else setState({context,pages:[],capabilities:[],canDesign:false,missing:false,error:communicationError(e),source:'error'});
+   }
+  }
   const focus=()=>{if(document.visibilityState==='visible')void load();};void load();const timer=setInterval(focus,30000);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
   return()=>{live=false;controller?.abort();clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
  },[client,key,reload]);
- return {...(state?.key===key?state:{pages:[],canDesign:false,missing:false,error:''}),loading:!!profile&&state?.key!==key,refresh:()=>setReload(n=>n+1)};
+ return {...(state?.context===context?state:{pages:[],capabilities:[],canDesign:false,missing:false,error:'',source:'unknown'}),loading:!!profile&&state?.context!==context,refresh:()=>setReload(n=>n+1),accept:(data,{fallback=false,profileId=profile?.id}={})=>{const value=scopeValue(data),target=contextRef.current;if(!value||target.client!==client||target!==context&&target.key.split('|')[0]!==profileId)return false;setState({context:target,...value,missing:fallback,error:'',source:fallback?'fallback':'rpc'});return true;}};
 }
 export function useTeamChatInbox(client,profile,enabled){
  const key=profile?.id||'';const[state,setState]=useState(null),[reload,setReload]=useState(0);

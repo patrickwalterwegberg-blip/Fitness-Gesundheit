@@ -2,6 +2,8 @@
 
 Stand: 30.11.2026. **Übernommen und unabhängig lokal vollständig abgenommen; Veröffentlichung benötigt noch den erfolgreichen Workflow des exakten neuen Commits.** Die Entwicklung erfolgte ausschließlich in der eigenen Arbeitskopie `/tmp/teamhub-paket1y-video-review-_t_qnvsz`, Branch `codex/1y-video-loss-review-20261130`, Basis `07243b6`, mit eigenem Port 5175. Nach erfolgreicher 1X-Veröffentlichung übernahm der Lead die vier geprüften Dateien bytegleich auf den bestätigten Stand `9638999`; der Patch war ohne Konflikt anwendbar.
 
+**Veröffentlichungsnachtrag, geprüft am 02.12.2026:** Commit `16a8df0719930803fbd58cf6b82a38c0f99a1acd` wurde am 30.11.2026 um 21:42:42 UTC erfolgreich bereitgestellt. [Workflow 46517911569](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46517911569) bestand mit allen **520 Browserfällen (8,5 Minuten)**, Datenbank-/Dienstprüfungen und Produktionstest; Buildjob `142198434337` und Deployjob `142204207828` gehören zum exakten Commit und sind erfolgreich. Die 201 Coredateien stimmen mit dem unabhängig geprüften Stand und dem veröffentlichten Commit überein. Die folgenden Vorveröffentlichungshinweise dokumentieren den damaligen Stand; kein erneuter Rollout erforderlich. Echte Geräte-, Rechte- und Betriebsabnahmen bleiben offen.
+
 ## Einordnung und neuer Auftrag
 
 Die Untersuchung auf unverändertem Ausgangscode ist abgeschlossen: `/tmp/teamhub-1y-video-review.md`, Log `/tmp/teamhub-1y-repro.log`, Belege unter `/tmp/teamhub-1y-investigation`.

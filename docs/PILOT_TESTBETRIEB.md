@@ -1,5 +1,7 @@
 # Einen vollständigen Testdurchlauf machen
 
+> Historische Pilotbeschreibung zum damaligen Ausbau ab Erweiterung 006. Sie ist keine aktuelle Installationsliste; insbesondere die damaligen Video-/Chat-/Wiederholungsgrenzen sind inzwischen teilweise überholt. Für den heutigen Einstieg nutze die [Mitarbeiter-Kurzanleitung](MITARBEITER_KURZANLEITUNG.md), das [Admin-Handbuch](ADMIN_HANDBUCH.md) und die [aktuelle Abnahmecheckliste](ABNAHME_CHECKLISTE.md). Bereits eingerichtete Migrationen nicht aufgrund dieser alten Anleitung ungezielt erneut ausführen.
+
 Die veröffentlichte Seite nutzt die gemeinsame Datenbank. **Zur Demo** öffnet weiterhin die getrennte lokale Vorschau. Demo-Datensätze werden nicht in Mitarbeiterkonten kopiert.
 
 ## Einmalig die neue Erweiterung installieren

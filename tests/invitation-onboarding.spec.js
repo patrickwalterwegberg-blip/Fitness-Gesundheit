@@ -50,6 +50,18 @@ test('on a phone the complete preview and retry remain reachable without horizon
 test('changing the start date requires a fresh review before any invitation',async({page})=>{
  const {state}=await backend(page);const dialog=await open(page);await prepare(dialog);await dialog.getByLabel('Startdatum der Einarbeitung').fill('2026-12-01');await expect(dialog.getByRole('checkbox',{name:/Ich habe Mitarbeiter/})).not.toBeChecked();await expect(dialog.getByRole('checkbox',{name:/Ich habe Mitarbeiter/})).toBeEnabled();await expect(dialog.locator('.invitation-plan-preview')).toContainText('Fällig: 4.12.2026');await dialog.getByRole('button',{name:'Einladung und Onboarding starten'}).click();expect(state.calls.filter(c=>c.name==='team-access')).toHaveLength(0);
 });
-test('withdrawing the learning area removes a private preview without sending an invitation',async({page})=>{
- await page.clock.install({time:new Date('2026-11-06T09:00:00Z')});const {state}=await backend(page);const dialog=await open(page);await prepare(dialog);state.pages=state.pages.filter(p=>p!=='learning');await page.clock.fastForward(31000);await expect(dialog.locator('.invitation-plan-preview')).toHaveCount(0);await expect(dialog.getByRole('checkbox',{name:'Onboarding direkt mit dieser Einladung zuweisen'})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'Einladung anfordern',exact:true})).toBeEnabled();expect(state.calls.filter(c=>c.name==='team-access')).toHaveLength(0);
+test('withdrawing learning closes the old preview and leaves a fresh allowed invitation usable without sending',async({page})=>{
+ await page.clock.install({time:new Date('2026-11-06T09:00:00Z')});const {state}=await backend(page);const dialog=await open(page);await prepare(dialog);
+ await expect(dialog.locator('.invitation-plan-preview')).toBeVisible();const oldDialog=await dialog.elementHandle();
+ state.pages=state.pages.filter(p=>p!=='learning');await page.clock.fastForward(31000);
+ await expect(dialog).toHaveCount(0);expect(await oldDialog.evaluate(el=>el.isConnected)).toBe(false);await expect(page.locator('.invitation-plan-preview')).toHaveCount(0);
+ const access=page.getByRole('navigation',{name:'Teambereiche'}).getByRole('button',{name:'Mitarbeiterzugänge',exact:true});await expect(access).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Teambereiche'}).getByRole('button',{name:'Lernhub',exact:true})).toHaveCount(0);
+ expect(state.calls.filter(c=>c.name==='team-access')).toHaveLength(0);expect(state.calls.filter(c=>c.name==='enroll_onboarding')).toHaveLength(0);
+ await access.click();const beforeFresh=state.calls.length;await page.getByRole('button',{name:'Mitarbeiter einladen',exact:true}).click();
+ const fresh=page.getByRole('dialog',{name:'Neuen Mitarbeiter einladen',exact:true});await expect(fresh).toBeVisible();expect(await fresh.evaluate((el,old)=>el===old,oldDialog)).toBe(false);
+ await expect(fresh.getByLabel('Name des Mitarbeiters',{exact:true})).toHaveValue('');await expect(fresh.getByLabel('Firmen-E-Mail für den Zugang',{exact:true})).toHaveValue('');
+ await expect(fresh.getByRole('checkbox',{name:'Onboarding direkt mit dieser Einladung zuweisen'})).toHaveCount(0);await expect(fresh.locator('.invitation-plan-preview')).toHaveCount(0);
+ await fresh.getByLabel('Name des Mitarbeiters',{exact:true}).fill('Frische Mitarbeiterin');await fresh.getByLabel('Firmen-E-Mail für den Zugang',{exact:true}).fill('frisch@example.org');await expect(fresh.getByRole('button',{name:'Einladung anfordern',exact:true})).toBeEnabled();
+ expect(state.calls.filter(c=>c.name==='team-access')).toHaveLength(0);expect(state.calls.filter(c=>c.name==='enroll_onboarding')).toHaveLength(0);expect(state.calls.slice(beforeFresh).filter(c=>c.name.startsWith('onboarding_'))).toHaveLength(0);
 });

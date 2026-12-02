@@ -24,8 +24,8 @@ test('QA: the assistant shortcut remains outside a private-task modal and its dr
  await page.setViewportSize({width:360,height:740});const state=await placementBackend(page);await page.goto('/tests/workspace.html');
  const launcher=page.getByRole('button',{name:'KI-Assistent öffnen',exact:true});await expect(launcher).toHaveCount(1);
  await page.getByRole('button',{name:'Private Aufgabe erstellen',exact:true}).click();const dialog=page.getByRole('dialog');
- const title=dialog.getByLabel('Titel der privaten Aufgabe',{exact:true}),description=dialog.getByLabel('Beschreibung',{exact:true});
- await title.fill('QA ungespeicherter Auftrag');await description.fill('QA unveränderte private Hinweise');
+ const title=dialog.getByLabel('Titel der privaten Aufgabe',{exact:true}),description=dialog.getByRole('textbox',{name:'Beschreibung',exact:true});
+ await title.fill('QA ungespeicherter Auftrag');await description.fill('QA unveränderte private Hinweise');await expect(description).toHaveAccessibleName('Beschreibung');
  // The launcher must not take focus while the native modal makes its surroundings inert.
  await launcher.evaluate(el=>el.focus());expect(await page.evaluate(()=>!!document.activeElement.closest('dialog[open]'))).toBe(true);
  for(let n=0;n<18;n++){await page.keyboard.press(n%3===0?'Shift+Tab':'Tab');expect(await page.evaluate(()=>!!document.activeElement.closest('dialog[open]'))).toBe(true);}
