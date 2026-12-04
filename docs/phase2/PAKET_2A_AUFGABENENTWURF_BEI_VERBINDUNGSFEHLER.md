@@ -2,6 +2,8 @@
 
 Stand: 02.12.2026. Grundlage: `16a8df0719930803fbd58cf6b82a38c0f99a1acd`. Übernommen und unabhängig lokal vollständig abgenommen; Veröffentlichung benötigt noch den erfolgreichen Workflow des exakten neuen Commits. Design: `/tmp/teamhub-2a-design.md`, unabhängig geprüft und danach zur Implementierung freigegeben.
 
+**Veröffentlichungsnachtrag, geprüft am 02.12.2026:** Commit `badf1b5118865ad727526c8d877ae5e41c693227` wurde am 02.12.2026 um 22:42:27 UTC erfolgreich bereitgestellt. [Workflow 46985518581](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/46985518581) bestand mit allen **573 Browserfällen (11,4 Minuten)**, Datenbank-/Dienstprüfungen und Produktionstest. Buildjob `143838048326` und Deployjob `143845531004` gehören zum exakten Commit und sind vollständig erfolgreich. Die 209 Coredateien und sieben Dokumentationsdateien stimmen mit dem geprüften und veröffentlichten Inhalt überein. Die folgenden Vorveröffentlichungshinweise dokumentieren den damaligen Stand; kein erneuter Rollout erforderlich. Echte Rollen-/Geräte-/Postfach-/Backupabnahmen bleiben offen.
+
 ## Ziel und genaue Grenze
 
 Ein echter Transport-/5xx-Fehler der Zugriffsprüfung soll einen zuvor unter bestätigter Freigabe eingegebenen **neuen, noch nie abgesendeten** Team-/privaten Aufgabenentwurf nicht still löschen. Die geschützte Oberfläche wird bei ungeklärtem Zugriff tatsächlich geschlossen. Nur die eingegebenen Felder bleiben im Speicher der geöffneten Sitzung. Du kannst sie nach ausdrücklicher erneuter Rechteprüfung wieder öffnen oder verwerfen; Abmelden bleibt möglich.

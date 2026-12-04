@@ -5,12 +5,23 @@ import {maxRecordingSeconds,maxVideoBytes,recorderMime,recordingTime,removeCours
 export default function CourseVideoCapture({client,profile,sites,resumeVideo,onComplete,onBusy,onTicket,onDraftChange}){
  const [mode,setMode]=useState('idle'),[file,setFile]=useState(null),[url,setUrl]=useState(''),[title,setTitle]=useState(resumeVideo?.title||''),[site,setSite]=useState(resumeVideo?.studio_id|| (profile.role==='admin'?'':sites[0]?.id||'')),[facing,setFacing]=useState('environment'),[audio,setAudio]=useState(true),[seconds,setSeconds]=useState(0),[progress,setProgress]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pending,setPending]=useState(resumeVideo||null);
  const [reviewRemoval,setReviewRemoval]=useState(false);
- const recordingDraft=useRef(null);
+ const recordingDraft=useRef(null),fileTokens=useRef(new WeakMap()),prepareAttempt=useRef(null);
  const camera=useRef(null),stream=useRef(null),recorder=useRef(null),timer=useRef(null),chunks=useRef([]),live=useRef(true),generation=useRef(0),discardRecording=useRef(false),started=useRef(0),uploader=useRef(null),operation=useRef(false),ticket=useRef(resumeVideo||null),nonce=useRef(resumeVideo?.id||crypto.randomUUID());
  const capturing=mode==='recording',uploading=mode==='uploading',busy=capturing||uploading||mode==='opening'||mode==='deleting';
  useEffect(()=>{onBusy?.(busy);},[busy,onBusy]);
  useEffect(()=>{onDraftChange?.(!!file);return()=>onDraftChange?.(false);},[file,onDraftChange]);
  useEffect(()=>{onTicket?.(pending?.id||null);return()=>onTicket?.(null);},[pending?.id,onTicket]);
+ // Bind only an actually submitted prepare intent; recording's temporary null
+ // file must not discard the identity of the original restored by 1Y.
+ function preparePayload(value,metadata){
+  let fileToken=fileTokens.current.get(value);
+  if(!fileToken){fileToken=Symbol();fileTokens.current.set(value,fileToken);}
+  const tuple=[metadata.p_title,metadata.p_studio,metadata.p_file_name,metadata.p_mime_type,metadata.p_file_size],previous=prepareAttempt.current;
+  if(previous&&previous.nonce===nonce.current&&(previous.fileToken!==fileToken||tuple.some((part,index)=>part!==previous.tuple[index])))nonce.current=crypto.randomUUID();
+  const attempt={fileToken,tuple,nonce:nonce.current};prepareAttempt.current=attempt;
+  return {...metadata,p_nonce:attempt.nonce};
+ }
+ function forgetPrepareAttempt(){prepareAttempt.current=null;fileTokens.current=new WeakMap();}
  function release(){stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(camera.current)camera.current.srcObject=null;}
  function cancelRecording(){discardRecording.current=true;clearInterval(timer.current);const current=recorder.current;recorder.current=null;if(current?.state==='recording')current.stop();release();chunks.current=[];}
  function restoreRecordingDraft(){
@@ -19,7 +30,7 @@ export default function CourseVideoCapture({client,profile,sites,resumeVideo,onC
   if(previous){setFile(previous.file);setTitle(previous.title);setSite(previous.site);setMode('preview');setNotice('Deine vorherige Videoauswahl wurde beibehalten.');}
   else setMode('idle');
  }
- useEffect(()=>{live.current=true;return()=>{live.current=false;generation.current++;recordingDraft.current=null;uploader.current?.abort();cancelRecording();};},[]);
+ useEffect(()=>{live.current=true;return()=>{live.current=false;generation.current++;recordingDraft.current=null;forgetPrepareAttempt();uploader.current?.abort();cancelRecording();};},[]);
  useEffect(()=>{if(!file){setUrl('');return;}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);},[file]);
  useEffect(()=>{if(mode==='camera'&&camera.current&&stream.current){camera.current.srcObject=stream.current;void camera.current.play().catch(()=>{});}},[mode]);
  useEffect(()=>{const hide=()=>{if(document.visibilityState==='hidden'&&recorder.current?.state==='recording'){setNotice('Die Aufnahme wurde beim Verlassen des Fensters gestoppt. Prüfe die Vorschau.');stopRecording();}};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
@@ -50,14 +61,14 @@ export default function CourseVideoCapture({client,profile,sites,resumeVideo,onC
  function chooseFile(value){if(!value)return;try{validateVideo(value);const old=ticket.current;if(old&&(value.name!==old.file_name||value.size!==old.file_size||videoMime(value)!==old.mime_type))throw {localMessage:'Bitte wähle genau die ursprüngliche Videodatei dieses unvollständigen Uploads.'};release();if(!old)nonce.current=crypto.randomUUID();setFile(value);setReviewRemoval(false);setMode('preview');setError('');setNotice('');if(!title)setTitle(value.name.replace(/\.[^.]+$/,''));}catch(e){setError(videoError(e));}}
  async function upload(e){e.preventDefault();if(operation.current||!file)return;operation.current=true;setMode('uploading');setError('');setNotice('');uploader.current=new AbortController();try{
   validateVideo(file);const retry=!!ticket.current;
-  if(!ticket.current){const result=await videoRpc(client,'prepare_learning_video',{p_title:title.trim(),p_studio:site||null,p_file_name:file.name,p_mime_type:videoMime(file),p_file_size:file.size,p_nonce:nonce.current});ticket.current=result;if(live.current)setPending(result);}
+  if(!ticket.current){const result=await videoRpc(client,'prepare_learning_video',preparePayload(file,{p_title:title.trim(),p_studio:site||null,p_file_name:file.name,p_mime_type:videoMime(file),p_file_size:file.size}));ticket.current=result;if(live.current)setPending(result);}
   const current=ticket.current;let finished=current.state==='ready';
   if(retry&&!finished){try{await videoRpc(client,'finish_learning_video',{p_video:current.id});finished=true;}catch(e){if(e.code!=='23514')throw e;}}
   if(!finished){await uploadCourseVideo(client,file,current,{signal:uploader.current.signal,onProgress:p=>{if(live.current)setProgress(p);}});await videoRpc(client,'finish_learning_video',{p_video:current.id});}
-  if(live.current){setNotice('Video vollständig hochgeladen und vom Server bestätigt.');setProgress(100);setMode('saved');setFile(null);onComplete({...current,state:'ready'});}
+  if(live.current){forgetPrepareAttempt();setNotice('Video vollständig hochgeladen und vom Server bestätigt.');setProgress(100);setMode('saved');setFile(null);onComplete({...current,state:'ready'});}
  }catch(e){if(live.current){setMode('preview');if(e.name==='AbortError')setNotice('Upload unterbrochen. Du kannst ihn mit derselben Datei fortsetzen.');else setError(videoError(e));}}finally{operation.current=false;uploader.current=null;}
  }
- async function discard(){if(operation.current)return;if(mode==='recording'){cancelRecording();restoreRecordingDraft();setSeconds(0);return;}if(ticket.current){operation.current=true;setMode('deleting');setError('');try{await removeCourseVideo(client,ticket.current.id);if(!live.current)return;ticket.current=null;setPending(null);nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setNotice('Unvollständiger Upload entfernt.');onComplete(null);}catch(e){if(live.current){setError(videoError(e));setMode(file?'preview':'idle');}}finally{operation.current=false;}}else{release();recordingDraft.current=null;nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setError('');setNotice('');}}
+ async function discard(){if(operation.current)return;if(mode==='recording'){cancelRecording();restoreRecordingDraft();setSeconds(0);return;}if(ticket.current){operation.current=true;setMode('deleting');setError('');try{await removeCourseVideo(client,ticket.current.id);if(!live.current)return;ticket.current=null;setPending(null);forgetPrepareAttempt();nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setNotice('Unvollständiger Upload entfernt.');onComplete(null);}catch(e){if(live.current){setError(videoError(e));setMode(file?'preview':'idle');}}finally{operation.current=false;}}else{release();recordingDraft.current=null;forgetPrepareAttempt();nonce.current=crypto.randomUUID();setFile(null);setMode('idle');setProgress(0);setError('');setNotice('');}}
  const canRecord=!!globalThis.MediaRecorder&&!!navigator.mediaDevices?.getUserMedia;
  return <section className="video-capture"><h3>{resumeVideo?'Upload fortsetzen':'Video aufnehmen oder hochladen'}</h3><p className="small-muted">Aufnahmen bis 5 Minuten · Dateien bis 50 MB · MP4, WebM oder MOV. Erst „Video hochladen“ speichert die Datei im Teamhub.</p>{error&&<p className="team-error" role="alert">{error}</p>}{notice&&<p className="team-notice" role="status">{notice}</p>}
  {pending&&<div className="video-pending-context"><strong>Upload: {pending.title}</strong><VideoFileDetails video={pending}/><p>Wähle zum Fortsetzen die ursprüngliche Datei mit identischem Dateinamen, Format und Größe.</p></div>}

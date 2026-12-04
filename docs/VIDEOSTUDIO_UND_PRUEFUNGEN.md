@@ -2,7 +2,7 @@
 
 Die Erweiterung ergänzt den bestehenden Lernhub im Schwarz-Gold-Design. Kursautoren können direkt über Kamera und Mikrofon aufnehmen, Videos hochladen und einer Lektion zuordnen. Lernende sehen die Videos innerhalb ihrer freigegebenen Kurse und bearbeiten anschließend den Wissenscheck.
 
-Die aktuelle Verbesserung der Upload-Wiederaufnahme benötigt keine neue SQL-Erweiterung. Bei bereits eingerichtetem Videostudio die veröffentlichte Oberfläche neu laden. Die folgenden Installationsschritte gelten für die erstmalige Einrichtung; ältere Migrationen nicht einzeln über neuere Erweiterungen ausführen.
+Die aktuelle Verbesserung der Upload-Wiederaufnahme benötigt keine neue SQL-Erweiterung. Bei bereits eingerichtetem Videostudio die veröffentlichte Oberfläche neu laden; ungesicherte Aufnahmen und Eingaben vorher sichern. Die folgenden Installationsschritte gelten für die erstmalige Einrichtung; ältere Migrationen nicht einzeln über neuere Erweiterungen ausführen.
 
 ## Einmalig aktivieren
 
@@ -29,6 +29,12 @@ Die globale Uploadgrenze im Supabase-Projekt darf nicht unter der Dateigrenze de
 - Der Fortschritt zeigt die Übertragung an. Als bereit gilt ein Video erst, wenn die Datenbank die gespeicherte Datei samt Dateigröße und Typ bestätigt hat.
 - **Upload unterbrechen** hält die Übertragung an; **Upload fortsetzen** setzt sie mit derselben Datei fort. Nach Schließen des Fensters ist in der Bibliothek der unvollständige Upload sichtbar. Zum Fortsetzen muss die ursprüngliche Datei erneut ausgewählt werden. Für eine lokal aufgenommene Datei daher vor dem Schließen die Sicherung verwenden.
 - Nicht verwendete Videos und unvollständige Uploads können nach einer ausdrücklichen Einzelbestätigung entfernt werden. Schlägt das Entfernen fehl, bleibt der Vorgang sichtbar und kann abgeschlossen werden. Videos mit Kurszuordnung bleiben geschützt.
+
+## Nach einer unbestätigten Anfrage erneut hochladen
+
+Bleibt die lokale Auswahl ohne angezeigten Uploadauftrag geöffnet, kannst du sie mit unveränderten Angaben erneut hochladen. Der Hub verwendet denselben Versuch. In diesem Zustand beginnen eine erfolgreich übernommene neue Aufnahme, eine bewusst gewählte gültige neue Datei oder inhaltlich geänderte Titel-/Studioangaben erst beim nächsten **Video hochladen** einen neuen Vorgang. Eine bewusste neue Dateiauswahl gilt auch bei gleich aussehenden Dateiangaben als neue Auswahl.
+
+Ein früherer unbestätigter Eintrag kann in der Videobibliothek als unvollständig stehen bleiben. Prüfe ihn anhand der Originaldatei und Anlegezeit; der Hub entfernt ihn nicht automatisch. Ein bereits angezeigter Uploadauftrag bleibt an seine Originaldatei gebunden und verwendet weiterhin **Upload fortsetzen** beziehungsweise **Fortsetzen**.
 
 ## Einen unvollständigen Upload prüfen
 
