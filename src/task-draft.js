@@ -36,12 +36,17 @@ export function newTaskFields(initial,bundle,day){
  if(!fields.assignee_id)fields.assignee_id=eligiblePeople(fields,bundle)[0]?.id||'';
  return fields;
 }
+export function validVideoDraft(draft,bundle){
+ if(!draft||!bundle?.profile.active||bundle.profile.id!==draft.userId||bundle.profile.role!==draft.role||bundle.scope.version<11||!bundle.scope.pages.includes('learning')||!bundle.scope.capabilities.includes('learning.videos'))return false;
+ if(!draft.studioId)return bundle.profile.role==='admin';
+ return bundle.sites.some(site=>site.id===draft.studioId)&&(bundle.profile.role==='admin'||bundle.memberships.some(m=>m.user_id===draft.userId&&m.studio_id===draft.studioId));
+}
 export function createTaskAuthority(client,userId){
- const state={client,userId,epoch:0,sequence:0,latest:{},confirmed:{},facts:{},baseline:null,blocked:false,reason:'',draft:null,form:null};
+ const state={client,userId,epoch:0,sequence:0,latest:{},confirmed:{},facts:{},baseline:null,blocked:false,reason:'',draft:null,form:null,videoDraft:null};
  state.begin=()=>({authority:state,epoch:state.epoch,sequence:++state.sequence});
  state.current=token=>token?.authority===state&&token.epoch===state.epoch;
- state.clear=(reason='denied')=>{state.epoch++;state.blocked=true;state.reason=reason;state.draft=null;state.form=null;state.facts={};state.baseline=null;};
- state.suspend=reason=>{state.epoch++;state.blocked=true;state.reason=reason;state.facts={};state.form=null;if(state.draft)state.draft.phase='paused';};
+ state.clear=(reason='denied')=>{state.epoch++;state.blocked=true;state.reason=reason;state.draft=null;state.form=null;state.videoDraft=null;state.facts={};state.baseline=null;};
+ state.suspend=reason=>{state.epoch++;state.blocked=true;state.reason=reason;state.facts={};state.form=null;if(state.draft)state.draft.phase='paused';if(state.videoDraft){if(reason==='temporary')state.videoDraft.phase='paused';else state.videoDraft=null;}};
  state.bundle=()=>['profile','scope','sites','people','memberships'].every(key=>state.facts[key])?state.facts:null;
  state.observe=(token,kind,result)=>{
   if(token?.authority!==state)return false;
@@ -52,7 +57,7 @@ export function createTaskAuthority(client,userId){
    const failure=accessFailure(error);
    if(failure==='denied')return deny();
    if(stale)return false;state.latest[kind]=token.sequence;
-   if(failure==='missing'&&kind==='scope'&&!state.draft&&(!state.blocked||token.allowLegacy)){
+   if(failure==='missing'&&kind==='scope'&&!state.draft&&!state.videoDraft&&(!state.blocked||token.allowLegacy)){
     if(state.facts.scope){state.epoch++;state.form=null;}
     state.facts={...state.facts,scope:null};return true;
    }
@@ -74,7 +79,7 @@ export function createTaskAuthority(client,userId){
   state.latest[kind]=token.sequence;state.confirmed[kind]=token.sequence;
   state.facts={...state.facts,[kind]:value};
   const bundle=state.bundle();
-  if(bundle&&!state.blocked){state.baseline=bundle;if(fields&&!validDraftSelection(fields,bundle))state.clear();}
+  if(bundle&&!state.blocked){state.baseline=bundle;if(fields&&!validDraftSelection(fields,bundle))state.clear();if(state.videoDraft&&!validVideoDraft(state.videoDraft,bundle))state.videoDraft=null;}
   return true;
  };
  return state;

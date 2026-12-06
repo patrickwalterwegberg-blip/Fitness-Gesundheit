@@ -36,6 +36,8 @@ async function videoBackend(page,{role='admin',missing=false,assigned=false,fail
   if(url.pathname.startsWith('/storage/v1/object/sign/'))return send({signedURL:`/object/sign/course-videos/test.webm?token=simulated-read-token`});
   if(url.pathname.startsWith('/storage/v1/object/')&&method==='DELETE')return state.failDelete?send({message:'delete failed'},500):send([]);
   if(url.pathname.startsWith('/storage/v1/object/'))return route.fulfill({status:200,headers:{...headers,'content-type':'video/webm'},body:Buffer.from('test-video')});
+  if(name==='team_access_context'&&state.scopeMode==='temporary')return send({message:'Synthetic connection failure'},503);
+  if(name==='team_access_context'&&state.scopeMode==='denied')return send({code:'42501',message:'Synthetic access denial'},403);
   if(name==='team_access_context')return send({version:missing?10:11,pages:role==='admin'?['dashboard','tasks','calendar','learning','knowledge','files','chat','feedback','builder','modules','access','controlling']:['dashboard','tasks','calendar','learning','knowledge','chat','feedback'],capabilities:catalog.filter(c=>role==='admin'||c.roles.includes(role)).map(c=>c.key),can_design:role==='admin'});
   if(name==='learning_video_library')return send({items:state.videos.slice(body.p_page*12,body.p_page*12+12),total:state.videos.length});
   if(name==='prepare_learning_video'){
@@ -73,6 +75,51 @@ test('a real browser recording previews locally and releases camera and micropho
  await page.addInitScript(()=>{window.__streams=[];const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async options=>{const s=await original(options);window.__streams.push(s);return s;};});
  const state=await videoBackend(page);const d=await openStudio(page);await d.getByRole('button',{name:'Video aufnehmen / hochladen',exact:true}).click();await d.getByRole('button',{name:'Kamera einschalten',exact:true}).click();await expect(d.getByLabel('Kameravorschau')).toBeVisible();await d.getByRole('button',{name:'Aufnahme starten',exact:true}).click();await page.waitForTimeout(1300);await d.getByRole('button',{name:'Aufnahme stoppen',exact:true}).click();await expect(d.getByLabel('Vorschau deiner Videodatei')).toBeVisible();await expect.poll(()=>d.getByLabel('Vorschau deiner Videodatei').evaluate(video=>video.videoWidth)).toBeGreaterThan(0);
  expect(await page.evaluate(()=>window.__streams.every(s=>s.getTracks().every(t=>t.readyState==='ended')))).toBe(true);expect(state.calls.some(c=>c.name==='prepare_learning_video')).toBe(false);await page.keyboard.press('Escape');const closeReview=page.getByRole('dialog',{name:'Videostudio schließen?',exact:true});await expect(closeReview).toBeVisible();await closeReview.getByRole('button',{name:'Auswahl verwerfen und schließen',exact:true}).click();await expect(d).toHaveCount(0);
+});
+async function finishedRecording(page,dialog){
+ await dialog.getByRole('button',{name:'Video aufnehmen / hochladen',exact:true}).click();
+ await dialog.getByRole('button',{name:'Kamera einschalten',exact:true}).click();
+ await dialog.getByRole('button',{name:'Aufnahme starten',exact:true}).click();
+ await page.waitForTimeout(1200);
+ await dialog.getByRole('button',{name:'Aufnahme stoppen',exact:true}).click();
+ await expect(dialog.getByLabel('Vorschau deiner Videodatei')).toBeVisible();
+}
+test('a finished browser recording survives temporary loss of confirmed access and can be saved only after recheck',async({page})=>{
+ const state=await videoBackend(page),dialog=await openStudio(page);await finishedRecording(page,dialog);
+ state.scopeMode='temporary';await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByText('Eine lokale Aufnahme bleibt',{exact:false})).toBeVisible();
+ await expect(dialog).toHaveCount(0);await expect(page.getByRole('button',{name:'Aufnahme auf diesem Gerät sichern',exact:true})).toHaveCount(0);
+ state.scopeMode=null;await page.getByRole('button',{name:'Freigaben erneut prüfen',exact:true}).click();
+ const savedVideo=page.getByRole('region',{name:'Lokale Aufnahme sichern'});await expect(savedVideo).toBeVisible();
+ const [download]=await Promise.all([page.waitForEvent('download'),savedVideo.getByRole('button',{name:'Aufnahme auf diesem Gerät sichern',exact:true}).click()]);
+ expect(download.suggestedFilename()).toMatch(/^Aufnahme-.*\.(webm|mp4)$/);
+ expect(state.calls.filter(c=>c.name==='prepare_learning_video'||c.path.startsWith('/storage/v1/'))).toEqual([]);
+ await savedVideo.getByRole('button',{name:'Aufnahme verwerfen',exact:true}).click();await expect(savedVideo).toHaveCount(0);
+});
+test('a denied recheck discards the pending recording rather than restoring it on a later successful check',async({page})=>{
+ const state=await videoBackend(page),dialog=await openStudio(page);await finishedRecording(page,dialog);
+ state.scopeMode='temporary';await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByText('Eine lokale Aufnahme bleibt',{exact:false})).toBeVisible();
+ state.scopeMode='denied';await page.getByRole('button',{name:'Freigaben erneut prüfen',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Zugriff hat sich geändert');
+ await expect(page.getByText('Eine lokale Aufnahme bleibt',{exact:false})).toHaveCount(0);
+ state.scopeMode=null;await page.getByRole('button',{name:'Freigaben erneut prüfen',exact:true}).click();
+ await page.getByRole('navigation',{name:'Teambereiche'}).getByRole('button',{name:'Lernhub',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Videostudio',exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Lokale Aufnahme sichern'})).toHaveCount(0);
+ expect(state.calls.some(c=>c.name==='prepare_learning_video')).toBe(false);
+});
+test('a selected file is not put into the browser-recording recovery slot',async({page})=>{
+ const state=await videoBackend(page),dialog=await openStudio(page);await chooseVideo(page,dialog);
+ await expect(dialog.getByLabel('Vorschau deiner Videodatei')).toBeVisible();
+ state.scopeMode='temporary';await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByRole('button',{name:'Freigaben erneut prüfen',exact:true})).toBeVisible();
+ await expect(page.getByText('Eine lokale Aufnahme bleibt',{exact:false})).toHaveCount(0);
+ state.scopeMode=null;await page.getByRole('button',{name:'Freigaben erneut prüfen',exact:true}).click();
+ await page.getByRole('navigation',{name:'Teambereiche'}).getByRole('button',{name:'Lernhub',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Videostudio',exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Lokale Aufnahme sichern'})).toHaveCount(0);
+ expect(state.calls.some(c=>c.name==='prepare_learning_video')).toBe(false);
 });
 test('camera denial is explained and file upload remains available',async({page})=>{
  await page.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError');};});await videoBackend(page);const d=await openStudio(page);await d.getByRole('button',{name:'Video aufnehmen / hochladen',exact:true}).click();await d.getByRole('button',{name:'Kamera einschalten',exact:true}).click();await expect(d.getByRole('alert')).toContainText('nicht freigegeben');await d.getByLabel('Videodatei wählen',{exact:true}).setInputFiles({name:'stattdessen.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(32)});await expect(d.getByLabel('Vorschau deiner Videodatei')).toBeVisible();

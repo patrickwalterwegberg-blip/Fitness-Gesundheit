@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { Activity, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, ExternalLink, KeyRound, LoaderCircle, MessageCircle, Plus, RefreshCw, Save, Send, ShieldCheck, X } from 'lucide-react';
-import {createTaskAuthority,newTaskFields,eligiblePeople,validDraftSelection,deniedAccess,accessFailure,scopeValue} from './task-draft';
+import { Activity, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, Download, ExternalLink, KeyRound, LoaderCircle, MessageCircle, Plus, RefreshCw, Save, Send, ShieldCheck, X } from 'lucide-react';
+import {createTaskAuthority,newTaskFields,eligiblePeople,validDraftSelection,validVideoDraft,deniedAccess,accessFailure,scopeValue} from './task-draft';
 import { backendConfig } from './backend-config';
 import { berlinDay } from './clock';
 import TeamAdministration from './TeamAdministration';
@@ -101,6 +101,22 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
     authorityRef.current=createTaskAuthority(client,session?.user.id||null);
   }
   const authority=authorityRef.current;
+  const registerVideoDraft=useCallback((file,studioId)=>{
+    const current=authorityRef.current;
+    const bundle=current?.bundle();
+    const draft={file,studioId,userId:current?.userId,role:bundle?.profile.role,phase:'open'};
+    if(!current||current.blocked||!validVideoDraft(draft,bundle))return;
+    current.videoDraft=draft;
+    return()=>{if(current.videoDraft===draft&&draft.phase==='open')current.videoDraft=null;};
+  },[]);
+  function saveRecoveredVideo(expected){
+    if(!expected||logoutOperation.current||authorityRef.current!==authority||authority.blocked||accessBlocked||passwordState!=='none'||activeUserId.current!==expected.userId||authority.videoDraft!==expected||expected.phase!=='ready'||!validVideoDraft(expected,authority.bundle()))return;
+    const url=URL.createObjectURL(expected.file),link=document.createElement('a');
+    link.href=url;link.download=expected.file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function forgetRecoveredVideo(expected){
+    if(authorityRef.current===authority&&authority.videoDraft===expected){authority.videoDraft=null;renderAccess(n=>n+1);}
+  }
   function observeAccess(token,kind,result){
     if(authorityRef.current!==token?.authority)return false;
     const epoch=authority.epoch,hadDraft=!!authority.draft,accepted=authority.observe(token,kind,result);
@@ -143,7 +159,7 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
     if(!client||!session?.user.id||authorityRef.current!==authority||authority.draft!==expected)return;
     restoreRequest.current?.abort();const controller=restoreRequest.current=new AbortController();
     authority.epoch++;authority.facts={};authority.blocked=true;if(authority.draft)authority.draft.phase='rechecking';
-    const token=authority.begin(),draft=authority.draft;token.allowLegacy=!draft;renderAccess(n=>n+1);
+    const token=authority.begin(),draft=authority.draft,videoDraft=authority.videoDraft;token.allowLegacy=!draft&&!videoDraft;renderAccess(n=>n+1);
     const checks=[
       ['profile',client.from('profiles').select('id,full_name,role,active').eq('id',session.user.id).maybeSingle()],
       ['scope',client.rpc('team_access_context',{})],
@@ -154,8 +170,8 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
     // Observe every answer, including a denial arriving after a parallel 503.
     const results=await Promise.all(checks.map(([kind,query])=>observed(token,kind,query.abortSignal(controller.signal),controller.signal)));
     if(controller.signal.aborted||authorityRef.current!==authority||!authority.current(token))return;
-    if(draft&&results.some(r=>r.stale)){if(authority.draft===draft)draft.phase='paused';renderAccess(n=>n+1);return;}
-    const fallback=!draft&&!authority.facts.scope&&accessFailure({...results[1].error,status:results[1].status})==='missing';
+    if((draft||videoDraft)&&results.some(r=>r.stale)){if(draft&&authority.draft===draft)draft.phase='paused';renderAccess(n=>n+1);return;}
+    const fallback=!draft&&!videoDraft&&!authority.facts.scope&&accessFailure({...results[1].error,status:results[1].status})==='missing';
     let scopeData=fallback?{version:7,pages:defaultPages(results[0].data?.role),capabilities:[],can_design:results[0].data?.role==='admin'}:results[1].data;
     if(fallback)authority.facts={...authority.facts,scope:scopeValue(scopeData)};
     const bundle=authority.bundle();
@@ -165,6 +181,10 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
     if(!fallback)scopeData={version:bundle.scope.version,pages:bundle.scope.pages,capabilities:bundle.scope.capabilities,can_design:bundle.scope.canDesign};
     if(!scope.accept(scopeData,{fallback,profileId:bundle.profile.id}))return;
     authority.baseline=bundle;authority.blocked=false;authority.reason='';
+    if(videoDraft&&authority.videoDraft===videoDraft){
+      if(videoDraft.phase==='paused'&&validVideoDraft(videoDraft,bundle))videoDraft.phase='ready';
+      else authority.videoDraft=null;
+    }
     setProfile(bundle.profile);setSites(bundle.sites);setPeople(bundle.people);setMemberships(bundle.memberships);
     if(draft&&authority.draft===draft){
       draft.phase='active';const id=crypto.randomUUID();authority.form={id,sent:false};
@@ -446,7 +466,7 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
     if (ok) form.reset();
   }
 
-  return <PermissionContext.Provider value={{ready:functionsReady,version:scope.version||0,can:functionCan}}><TeamShell client={client} profile={session&&!authLoading&&passwordState==='none'&&!accessBlocked?profile:null} session={session} area={area} allowedAreas={allowedAreas} onArea={id=>{if(accessBlocked||authorityRef.current!==authority||taskContextRef.current!==taskContext)return;authority.draft=null;authority.form=null;if(id==='tasks'){clearTaskSelection();setFilter('open');setPage(0);setSite('all');setSelected(null);setEditor(null);}setArea(id);setNotificationTarget(null);if(id==='knowledge')setKnowledgeTarget(null);if(id==='learning')setLearningView('courses');setExtensionEntity(null);setEditor(null);setSelected(null);}} onDemo={onDemo} onPassword={()=>{setPasswordRequest(v=>!v);setError('');setNotice('');}} onLogout={()=>signOut()} loggingOut={loggingOut} chatEnabled={chatEnabled} unread={inbox.unread} sites={sites} onNotificationTarget={async (n,signal)=>{
+  return <PermissionContext.Provider value={{ready:functionsReady,version:scope.version||0,can:functionCan,registerVideoDraft}}><TeamShell client={client} profile={session&&!authLoading&&passwordState==='none'&&!accessBlocked?profile:null} session={session} area={area} allowedAreas={allowedAreas} onArea={id=>{if(accessBlocked||authorityRef.current!==authority||taskContextRef.current!==taskContext)return;authority.draft=null;authority.form=null;if(id==='tasks'){clearTaskSelection();setFilter('open');setPage(0);setSite('all');setSelected(null);setEditor(null);}setArea(id);setNotificationTarget(null);if(id==='knowledge')setKnowledgeTarget(null);if(id==='learning')setLearningView('courses');setExtensionEntity(null);setEditor(null);setSelected(null);}} onDemo={onDemo} onPassword={()=>{setPasswordRequest(v=>!v);setError('');setNotice('');}} onLogout={()=>signOut()} loggingOut={loggingOut} chatEnabled={chatEnabled} unread={inbox.unread} sites={sites} onNotificationTarget={async (n,signal)=>{
       const origin=taskContext,current=()=>!signal.aborted&&taskContextRef.current===origin&&authorityRef.current===authority&&authority.epoch===origin.epoch&&!authority.blocked&&activeUserId.current===origin.userId;
       if(accessBlocked||!current())throw {code:'42501'};
       const prepare=async()=>{
@@ -492,7 +512,7 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
       return guarded;
     }}>
     <main className="team-main">
-      {accessBlocked&&session&&passwordState==='none'?<section className="panel team-permission-empty"><h2 ref={accessHeading} tabIndex={-1}>{authority.reason==='inactive'?'Dein Zugang ist noch nicht freigeschaltet.':'Deine Freigaben müssen geprüft werden.'}</h2><p role="alert">{['denied','inactive','changed'].includes(authority.reason)?'Dein Zugriff hat sich geändert. Ein früherer Aufgabenentwurf wird nicht wieder geöffnet.':'Deine Freigaben konnten nicht bestätigt werden. Geschützte Bereiche bleiben bis zur erneuten Prüfung gesperrt.'}</p>{authority.writeStarted&&<p>Eine Speicherung wurde bereits gestartet. Prüfe nach Wiederverbindung die Aufgabenliste, bevor du eine neue Aufgabe anlegst.</p>}{authority.draft&&<p>Dein noch nicht abgesendeter Aufgabenentwurf bleibt nur in dieser geöffneten Sitzung erhalten.</p>}<div className="button-group"><button className="button" disabled={authority.draft?.phase==='rechecking'&&!!restoreRequest.current&&!restoreRequest.current.signal.aborted} onClick={()=>restoreDraft(renderedDraft)}>{authority.draft?'Freigaben prüfen und Entwurf wieder öffnen':'Freigaben erneut prüfen'}</button>{authority.draft&&<button className="button button-secondary" onClick={discardPausedDraft}>Entwurf verwerfen</button>}</div></section>:<>
+      {accessBlocked&&session&&passwordState==='none'?<section className="panel team-permission-empty"><h2 ref={accessHeading} tabIndex={-1}>{authority.reason==='inactive'?'Dein Zugang ist noch nicht freigeschaltet.':'Deine Freigaben müssen geprüft werden.'}</h2><p role="alert">{['denied','inactive','changed'].includes(authority.reason)?'Dein Zugriff hat sich geändert. Ein früherer Aufgabenentwurf wird nicht wieder geöffnet.':'Deine Freigaben konnten nicht bestätigt werden. Geschützte Bereiche bleiben bis zur erneuten Prüfung gesperrt.'}</p>{authority.writeStarted&&<p>Eine Speicherung wurde bereits gestartet. Prüfe nach Wiederverbindung die Aufgabenliste, bevor du eine neue Aufgabe anlegst.</p>}{authority.draft&&<p>Dein noch nicht abgesendeter Aufgabenentwurf bleibt nur in dieser geöffneten Sitzung erhalten.</p>}{authority.videoDraft?.phase==='paused'&&<p>Eine lokale Aufnahme bleibt in dieser geöffneten Sitzung erhalten. Nach erneuter Freigabenprüfung kannst du sie auf diesem Gerät sichern.</p>}<div className="button-group"><button className="button" disabled={authority.draft?.phase==='rechecking'&&!!restoreRequest.current&&!restoreRequest.current.signal.aborted} onClick={()=>restoreDraft(renderedDraft)}>{authority.draft?'Freigaben prüfen und Entwurf wieder öffnen':'Freigaben erneut prüfen'}</button>{authority.draft&&<button className="button button-secondary" onClick={discardPausedDraft}>Entwurf verwerfen</button>}</div></section>:<>
       <div className="page-heading"><div><div className="eyebrow">DEIN TEAM · DEINE STUDIOS</div><h1>{profile ? `Hallo, ${profile.full_name.split(' ')[0]}.` : 'Dein Zugang zum Team.'}</h1><p>{profile ? `${roles[profile.role]} · ${session.user.email}` : 'Melde dich mit deiner persönlichen Firmen-E-Mail-Adresse an.'}</p></div>{session && <div className="team-account-buttons">{profile&&passwordState==='none'&&<button className="button button-secondary" onClick={()=>{setPasswordRequest(v=>!v);setError('');setNotice('');}}><KeyRound size={15}/>Passwort festlegen / ändern</button>}{profile?.role==='admin'&&<button className="button button-secondary" onClick={onDemo}><ArrowLeft size={15}/>Zur Demo</button>}</div>}</div>
       {error && !editor && !(area==='tasks'&&selected) && <div className="team-error" role="alert">{error}</div>}{notice && !(area==='tasks'&&(selected||editor)) && <div className="team-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
       {!client ? <section className="panel team-setup"><span className="assistant-big"><ShieldCheck size={32}/></span><span className="badge">Backend noch nicht eingerichtet</span><h2>Die Grundlage ist vorbereitet.</h2><p>Für echte Mitarbeiterzugänge und gemeinsame Aufgaben wird einmalig ein Supabase-Projekt benötigt. Diese Ansicht simuliert keine Anmeldung und verwendet keine lokalen Demodaten.</p><ol><li>Supabase-Projekt in einer EU-Region anlegen.</li><li>Das vorbereitete Datenbankschema installieren und den ersten Administrator einrichten.</li><li>Projektadresse und öffentlichen Publishable Key als GitHub-Repository-Variablen hinterlegen und neu veröffentlichen.</li></ol><a className="button button-secondary" href="https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/blob/main/docs/MITARBEITERZUGAENGE.md" target="_blank" rel="noreferrer">Einrichtung Schritt für Schritt<ExternalLink size={14}/></a><small>Keine Passwörter, Secret Keys oder service_role-Schlüssel im Frontend hinterlegen.</small></section>
@@ -507,6 +527,7 @@ export default function TeamWorkspace({ onDemo, config = backendConfig(), initia
       : <>
         {passwordRequest&&<TeamLogin key={profile.id} client={client} accountEmail={session.user.email} onClose={()=>setPasswordRequest(false)} onStart={()=>{setError('');setNotice('');}}/>}
 
+        {authority.videoDraft?.phase==='ready'&&validVideoDraft(authority.videoDraft,authority.bundle())&&<section className="panel team-permission-empty" aria-label="Lokale Aufnahme sichern"><h2>Deine Aufnahme ist noch da.</h2><p>Du kannst sie auf diesem Gerät sichern. Es wurde kein neuer Upload gestartet.</p><div className="button-group"><button className="button" onClick={saveRecoveredVideo.bind(null,authority.videoDraft)}><Download size={15}/>Aufnahme auf diesem Gerät sichern</button><button className="button button-secondary" onClick={forgetRecoveredVideo.bind(null,authority.videoDraft)}>Aufnahme verwerfen</button></div></section>}
         {scope.missing&&profile.role==='admin'&&<CommunicationSetup admin/>}
         {chatEnabled&&inbox.unread>0&&area!=='chat'&&<div className="team-chat-notice" role="status"><span><Bell size={19}/>{inbox.unread} ungelesene Chatnachrichten</span><button className="button button-secondary" onClick={()=>setArea('chat')}>Zum Chat</button></div>}
         {scope.loading ? <div className="team-loading"><LoaderCircle size={23}/>Bereichsfreigaben werden geprüft …</div> : scope.error ? <section className="panel team-permission-empty"><p role="alert">{scope.error}</p><button className="button" onClick={scope.refresh}>Freigaben erneut prüfen</button></section> : !allowedAreas.includes(area) ? <section className="panel team-permission-empty">Für dein Konto sind derzeit keine Bereiche freigegeben. Bitte wende dich an Patrick Walter.</section> : area==='chat' ? <TeamChat key={profile.id} client={client} profile={profile} sites={sites} inbox={inbox} focusChat={notificationTarget?.kind==='chat'?notificationTarget:null}/> : area==='assistant' ? <TeamAssistant key={`${profile.id}-${permissionStamp}-${allowedAreas.join('|')}`} client={client} profile={profile} canTasks={allowedAreas.includes('tasks')} onKnowledge={()=>{setKnowledgeTarget(null);setArea('knowledge');}} onSource={id=>{setKnowledgeTarget(id);setArea('knowledge');}} onTask={loadTaskDetail}/> : area==='feedback' ? <TeamFeedback initialCreate={notificationTarget?.kind==='feedback'&&notificationTarget.action==='create'} focusFeedback={notificationTarget?.kind==='feedback'?notificationTarget:null} key={`${profile.id}-${profile.role}-${permissionStamp}-${allowedAreas.join('|')}`} client={client} profile={profile} sites={sites} people={people} memberships={memberships}/> : area === 'dashboard' ? <TeamDashboard key={`${profile.id}-${profile.role}-${permissionStamp}`} client={client} profile={profile} sites={sites} allowedPages={allowedAreas} taskReturn={taskReturn} onArea={openDashboardArea} onTask={openTaskDetail}/> : area === 'calendar' ? (scheduleReady?<TeamSchedule key={`${profile.id}-${permissionStamp}`} client={client} profile={profile} sites={sites} people={people} memberships={memberships} targetEvent={notificationTarget?.kind==='event'?notificationTarget:null} onChanged={()=>{setRefresh(n=>n+1);window.dispatchEvent(new Event('team-notifications-changed'));}} onCreateTask={due=>{clearTaskSelection();setFilter('open');setSite('all');setPage(0);setArea('tasks');beginNewTask({private:true,due_date:due});}} onTask={openTaskDetail}/>:<><ScheduleSetup admin={profile.role==='admin'}/><TeamCalendar client={client} profile={profile} sites={sites} onTask={openTaskDetail}/></>) : area === 'learning' ? <TeamAcademy key={`${profile.id}-${profile.role}-${permissionStamp}`} client={client} profile={profile} sites={sites} people={people} memberships={memberships} initialView={learningView} focusEnrollment={notificationTarget?.kind==='onboarding'?notificationTarget.target_id:null} focusOnboarding={notificationTarget?.kind==='onboarding'?notificationTarget:null} focusCourse={notificationTarget?.kind==='learning'?notificationTarget:null} onTask={loadTaskDetail}/> :
