@@ -1,13 +1,17 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Camera,Download,Pause,Square,Upload,Video,X} from 'lucide-react';
+import {usePermissions} from './team-permissions';
 import VideoFileDetails,{VideoRemovalReview} from './VideoFileDetails';
 import {maxRecordingSeconds,maxVideoBytes,recorderMime,recordingTime,removeCourseVideo,uploadCourseVideo,validateVideo,videoError,videoMime,videoRpc,videoSize} from './course-video-model';
 export default function CourseVideoCapture({client,profile,sites,resumeVideo,onComplete,onBusy,onTicket,onDraftChange}){
  const [mode,setMode]=useState('idle'),[file,setFile]=useState(null),[url,setUrl]=useState(''),[title,setTitle]=useState(resumeVideo?.title||''),[site,setSite]=useState(resumeVideo?.studio_id|| (profile.role==='admin'?'':sites[0]?.id||'')),[facing,setFacing]=useState('environment'),[audio,setAudio]=useState(true),[seconds,setSeconds]=useState(0),[progress,setProgress]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pending,setPending]=useState(resumeVideo||null);
  const [reviewRemoval,setReviewRemoval]=useState(false);
+ const {registerVideoDraft}=usePermissions();
+ const cameraFiles=useRef(new WeakSet());
  const recordingDraft=useRef(null),fileTokens=useRef(new WeakMap()),prepareAttempt=useRef(null);
  const camera=useRef(null),stream=useRef(null),recorder=useRef(null),timer=useRef(null),chunks=useRef([]),live=useRef(true),generation=useRef(0),discardRecording=useRef(false),started=useRef(0),uploader=useRef(null),operation=useRef(false),ticket=useRef(resumeVideo||null),nonce=useRef(resumeVideo?.id||crypto.randomUUID());
  const capturing=mode==='recording',uploading=mode==='uploading',busy=capturing||uploading||mode==='opening'||mode==='deleting';
+ useLayoutEffect(()=>{if(file&&cameraFiles.current.has(file))return registerVideoDraft?.(file,site);},[file,site,registerVideoDraft]);
  useEffect(()=>{onBusy?.(busy);},[busy,onBusy]);
  useEffect(()=>{onDraftChange?.(!!file);return()=>onDraftChange?.(false);},[file,onDraftChange]);
  useEffect(()=>{onTicket?.(pending?.id||null);return()=>onTicket?.(null);},[pending?.id,onTicket]);
@@ -52,7 +56,7 @@ export default function CourseVideoCapture({client,profile,sites,resumeVideo,onC
     if(discardRecording.current)return;
     const mime=(next.mimeType||recorded[0]?.type||'video/webm').split(';')[0],extension=mime==='video/mp4'?'mp4':'webm',result=new File(recorded,`Aufnahme-${new Date().toISOString().replace(/[:.]/g,'-')}.${extension}`,{type:mime});
     if(!result.size){setError('Die Aufnahme enthält keine Videodaten. Bitte erneut aufnehmen.');restoreRecordingDraft();return;}
-    try{validateVideo(result);recordingDraft.current=null;setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');}
+    try{validateVideo(result);cameraFiles.current.add(result);recordingDraft.current=null;setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');}
     catch(e){setError(videoError(e));if(recordingDraft.current)restoreRecordingDraft();else{setFile(result);setMode('preview');if(!title)setTitle('Neue Videoaufnahme');}}
    };
    next.start(1000);if(!current())return;setFile(null);setMode('recording');timer.current=setInterval(()=>{if(!current())return;const elapsed=Math.floor((Date.now()-started.current)/1000);setSeconds(elapsed);if(elapsed>=maxRecordingSeconds){setNotice('Die maximale Aufnahmedauer von fünf Minuten ist erreicht.');stopRecording();}},250);
