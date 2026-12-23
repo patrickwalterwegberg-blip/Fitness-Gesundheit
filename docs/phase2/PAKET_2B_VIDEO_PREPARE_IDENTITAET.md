@@ -89,3 +89,10 @@ Die Versuchidentität lebt nur in der geöffneten Captureinstanz. Keine Zusage f
 Eine zuvor unklar angelegte Uploadzeile bleibt bestehen und zählt weiterhin zur bestehenden Zehnergrenze. Ein neues explizites Vorhaben kann daher eine weitere Zeile anlegen; keine automatische Altzeilenbereinigung, Quotaänderung oder serverseitige Umdeutung. Bekannte Tickets folgen weiterhin ihrem bisherigen gebundenen Resumeablauf.
 
 Rückweg: die einzige Appänderung samt drei neuen Testdateien und dieser Paketdoku zurücknehmen. Keine SQL-Rückmigration und keine Datenbereinigung. Unabhängige QA, exakte Commit-CI und Veröffentlichung erfolgen getrennt durch den Lead.
+
+
+## Veröffentlichungsnachtrag vom 07.12.2026
+
+Die oben noch offene exakte Commitprüfung und Veröffentlichung sind inzwischen erfolgreich abgeschlossen: `412b5cd527daf98e77aa7dc7e2c1c2120c4a809b`, [Workflow 47402237166](https://github.com/patrickwalterwegberg-blip/Fitness-Gesundheit/actions/runs/47402237166), alle **602 Browserfälle (12,6 Minuten)**, Datenbank-/Dienstprüfungen, Build und kompilierten Produktionstest bestanden. Alle 18 Build- und drei Deployschritte sind erfolgreich; Pages wurde am **04.12.2026 um 19:05:49 UTC** bereitgestellt. Alle 212 finalen Coredateien und vier Dokumentationsdateien stimmten mit dem veröffentlichten Commitinhalt überein. Die früheren Vorveröffentlichungsaussagen sind historische Übergabestände, kein offener erneuter Rolloutauftrag.
+
+Der Hauptstand ist anschließend extern auf `c1ed5c57db45fcb886b7c7dd724811dc77135b11` weitergelaufen. Der Lead hat diesen Nachfolger am 07.12. ohne Überschreiben übernommen und dessen eigenen erfolgreichen 605er-Workflow getrennt geprüft. Die 2B-Veröffentlichung bleibt ein belegter historischer Release; sie ersetzt keine unabhängige Bewertung späterer Änderungen. Echte Medien-/Rollen-/Postfach-/Backupprüfungen und das Unternehmensgesamtziel bleiben offen.

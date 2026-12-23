@@ -73,7 +73,8 @@ export function createTaskAuthority(client,userId){
    ||kind==='scope'&&before&&(lost(before.scope.pages,value.pages)||lost(before.scope.capabilities,value.capabilities))
    ||kind==='sites'&&before&&lost(ids(before.sites),ids(data))
    ||kind==='people'&&fields&&!data.some(p=>p.id===fields.assignee_id&&p.active)
-   ||kind==='memberships'&&fields&&before?.people.find(p=>p.id===fields.assignee_id)?.role!=='admin'&&!data.some(m=>m.user_id===fields.assignee_id&&m.studio_id===fields.studio_id);
+   ||kind==='memberships'&&fields&&before?.people.find(p=>p.id===fields.assignee_id)?.role!=='admin'&&!data.some(m=>m.user_id===fields.assignee_id&&m.studio_id===fields.studio_id)
+   ||kind==='memberships'&&state.videoDraft?.studioId&&state.videoDraft.role!=='admin'&&!data.some(m=>m.user_id===state.videoDraft.userId&&m.studio_id===state.videoDraft.studioId);
   if(removed)return deny(kind==='profile'&&!data.active?'inactive':'changed');
   if(stale||!state.current(token))return false;
   state.latest[kind]=token.sequence;state.confirmed[kind]=token.sequence;

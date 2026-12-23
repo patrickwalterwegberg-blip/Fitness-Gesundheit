@@ -115,3 +115,10 @@ Dieser Schutz bezieht sich auf die Bedienwege innerhalb der Bibliothek. Neuladen
 Wenn die Verbindung während einer laufenden Sitzung vorübergehend keine Freigabenprüfung zulässt, bleibt eine bereits fertig aufgenommene und noch geöffnete Browseraufnahme im Arbeitsspeicher. Die geschützte Vorschau wird geschlossen. Wenn die Verbindung wieder da ist, wähle **Freigaben erneut prüfen**. Mit weiterhin passender Rolle, Videofreigabe und Studiozuordnung kannst du die Aufnahme über **Aufnahme auf diesem Gerät sichern** herunterladen oder sie verwerfen. Ein Upload wird dadurch weder gestartet noch wiederholt.
 
 Bei bestätigtem Rechteentzug, Kontowechsel oder Abmeldung wird die Aufnahme verworfen. Auch Neuladen, Tab-Schließen und Browserabsturz beenden diesen Schutz. Die Funktion ersetzt keine Sicherung auf dem Gerät. Unvollständige Kameraaufnahmen, ausgewählte Dateien und serverseitige Upload-Tickets werden hier nicht wiederhergestellt.
+
+
+### Die lokale Sicherungsentscheidung beenden
+
+Nach erfolgreicher erneuter Freigabenprüfung steht die gerettete Aufnahme zuerst als eigene Sicherungsentscheidung bereit. Du kannst sie mehrfach über **Aufnahme auf diesem Gerät sichern** herunterladen. Prüfe die gespeicherte Datei, bevor du **Aufnahme verwerfen** wählst. Damit entfernst du nur diese lokale Sicherungsmöglichkeit; bereits hochgeladene Videos und eine zuvor heruntergeladene Gerätekopie werden dadurch nicht gelöscht. Anschließend öffnet sich der von dir gewählte erlaubte Bereich; vorher lässt sich keine neue Aufnahme unter der Sicherungskarte beginnen.
+
+Auch wenn die Verbindung weiter fehlt, kannst du die lokale Aufnahme ausdrücklich verwerfen. Die geschützten Bereiche bleiben bis zur erfolgreichen Freigabenprüfung gesperrt. Sobald ein Entzug deines Studiozugangs erkannt wurde, wird die bisherige lokale Sicherungsmöglichkeit endgültig verworfen. Eine spätere Wiederfreigabe bringt diese Datei nicht zurück.
